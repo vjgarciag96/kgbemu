@@ -7,6 +7,7 @@ object InstructionDecoder {
     private val INC_DEC_R8_OPCODES = setOf(
         0x04, 0x0C, 0x14, 0x1C, 0x24, 0x2C, 0x3C, // INC
         0x05, 0x0D, 0x15, 0x1D, 0x25, 0x2D, 0x3D, // DEC
+        0x34, 0x35, // INC (HL), DEC (HL)
     )
 
     private val INC_DEC_R16_OPCODES = setOf(
@@ -178,6 +179,7 @@ object InstructionDecoder {
                     0b011 -> Register8.E
                     0b100 -> Register8.H
                     0b101 -> Register8.L
+                    0b110 -> MemoryAtHl
                     0b111 -> Register8.A
                     else -> error("Invalid register for INC/DEC: $register")
                 }

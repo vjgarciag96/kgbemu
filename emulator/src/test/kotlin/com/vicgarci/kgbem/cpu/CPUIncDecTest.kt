@@ -356,4 +356,28 @@ class CPUIncDecTest {
 
         assertEquals(originalFlags, registers.f)
     }
+
+    @Test
+    fun increment_memoryAtHl() {
+        registers.hl = 0x1234.toUShort()
+        memory[0x1234] = 0x0F.toUByte()
+        memory[0] = 0x34.toUByte() // INC (HL)
+
+        cpu.step()
+
+        assertEquals(0x10.toUByte(), memory[0x1234])
+        assertTrue(registers.f.toFlagsRegister().halfCarry)
+    }
+
+    @Test
+    fun decrement_memoryAtHl() {
+        registers.hl = 0x1234.toUShort()
+        memory[0x1234] = 0x01.toUByte()
+        memory[0] = 0x35.toUByte() // DEC (HL)
+
+        cpu.step()
+
+        assertEquals(0x00.toUByte(), memory[0x1234])
+        assertTrue(registers.f.toFlagsRegister().zero)
+    }
 }

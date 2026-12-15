@@ -3,9 +3,10 @@ package com.vicgarci.kgbem.cpu.instruction
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toFlagsRegister
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toUByte
 import com.vicgarci.kgbem.cpu.Instruction
-import com.vicgarci.kgbem.cpu.Register
+import com.vicgarci.kgbem.cpu.Data16
+import com.vicgarci.kgbem.cpu.Operand
+import com.vicgarci.kgbem.cpu.Operand8
 import com.vicgarci.kgbem.cpu.Register16
-import com.vicgarci.kgbem.cpu.Register8
 import com.vicgarci.kgbem.cpu.overflowAdd
 import com.vicgarci.kgbem.cpu.sub
 
@@ -16,25 +17,27 @@ internal fun CPUInstructionScope.executeIncDec(instruction: Instruction.IncDecIn
     }
 }
 
-private fun CPUInstructionScope.inc(target: Register) {
+private fun CPUInstructionScope.inc(target: Operand) {
     when (target) {
         is Register16 -> inc16(target)
-        is Register8 -> inc8(target)
+        is Operand8 -> inc8(target)
+        Data16 -> error("Cannot increment Data16 operand")
     }
 }
 
-private fun CPUInstructionScope.dec(target: Register) {
+private fun CPUInstructionScope.dec(target: Operand) {
     when (target) {
         is Register16 -> dec16(target)
-        is Register8 -> dec8(target)
+        is Operand8 -> dec8(target)
+        Data16 -> error("Cannot decrement Data16 operand")
     }
 }
 
-private fun CPUInstructionScope.inc8(target: Register8) {
-    val value = readRegister8(target)
+private fun CPUInstructionScope.inc8(target: Operand8) {
+    val value = readOperand8(target)
     val (sum, _, halfCarry) = overflowAdd(value, 0x1.toUByte())
     val updated = sum.toUByte()
-    writeRegister8(target, updated)
+    writeOperand8(target, updated)
 
     val flags = readFlagsRegister().toFlagsRegister().copy(
         zero = sum == 0.toUShort(),
@@ -44,11 +47,11 @@ private fun CPUInstructionScope.inc8(target: Register8) {
     writeFlagsRegister(flags.toUByte())
 }
 
-private fun CPUInstructionScope.dec8(target: Register8) {
-    val value = readRegister8(target)
+private fun CPUInstructionScope.dec8(target: Operand8) {
+    val value = readOperand8(target)
     val (result, halfBorrow, _) = sub(value, 0x1.toUByte())
     val updated = result.toUByte()
-    writeRegister8(target, updated)
+    writeOperand8(target, updated)
 
     val flags = readFlagsRegister().toFlagsRegister().copy(
         zero = result == 0x0.toUShort(),
