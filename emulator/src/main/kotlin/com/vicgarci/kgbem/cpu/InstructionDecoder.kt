@@ -256,6 +256,11 @@ object InstructionDecoder {
             0x32 -> Instruction.LdDecHLA
             0x3A -> Instruction.LdDecAHL
 
+            0x07 -> Instruction.Rlca
+            0x0F -> Instruction.Rrca
+            0x17 -> Instruction.Rla
+            0x1F -> Instruction.Rra
+
             0x2F -> Instruction.Cpl
 
             0x3F -> Instruction.Ccf
