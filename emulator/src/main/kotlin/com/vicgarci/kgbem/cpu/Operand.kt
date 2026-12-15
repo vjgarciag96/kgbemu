@@ -17,7 +17,12 @@ sealed interface Operand16 : Operand
  */
 sealed interface IncDecTarget : Operand
 
-enum class Register8 : IncDecTarget, Operand8 {
+/**
+ * An operand selected by a 3-bit r8 field of an opcode: B, C, D, E, H, L, (HL) or A.
+ */
+sealed interface R8 : IncDecTarget, Operand8
+
+enum class Register8 : R8 {
     A, B, C, D, E, H, L
 }
 
@@ -39,7 +44,7 @@ data object Data16 : Operand16
 /**
  * Represents the memory address pointed by the HL register pair.
  */
-data object MemoryAtHl : IncDecTarget, Operand8
+data object MemoryAtHl : R8
 
 data class MemoryAtRegister16(
     val register: Register16,
