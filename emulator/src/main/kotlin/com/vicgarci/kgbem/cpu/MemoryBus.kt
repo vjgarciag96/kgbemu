@@ -2,7 +2,10 @@ package com.vicgarci.kgbem.cpu
 
 class MemoryBus(
     private val memory: Array<UByte> = Array(0x10000) { 0b0.toUByte() },
+    private val serialListener: SerialListener? = null,
 ) {
+
+    private var romLoaded = false
 
     /**
      * Get the interrupt pending mask, which indicates which interrupts are both
@@ -38,7 +41,26 @@ class MemoryBus(
     }
 
     fun writeByte(address: UShort, value: UByte) {
-        memory[address.toInt()] = value
+        val index = address.toInt()
+        // Cartridge ROM is read-only; writes there target MBC registers, which are not modelled.
+        if (romLoaded && index <= ROM_END) return
+        if (index == SERIAL_CONTROL && value == SERIAL_TRANSFER_START) {
+            serialListener?.onByteTransferred(memory[SERIAL_DATA])
+            // The transfer completes instantly, clearing the transfer start bit.
+            memory[index] = (value.toInt() and 0x7F).toUByte()
+            return
+        }
+        memory[index] = value
+    }
+
+    /**
+     * Copy [rom] to the start of the address space and make 0x0000-0x7FFF read-only.
+     * Only 32KB ROMs without memory bank controller are supported.
+     */
+    fun loadRom(rom: ByteArray) {
+        require(rom.size <= ROM_END + 1) { "ROM of ${rom.size} bytes does not fit in 32KB" }
+        rom.forEachIndexed { index, byte -> memory[index] = byte.toUByte() }
+        romLoaded = true
     }
 
     fun anyInterruptPending(): Boolean {
@@ -62,5 +84,12 @@ class MemoryBus(
             currentValue and mask.inv()
         }
         writeByte(address, newValue.toUByte())
+    }
+
+    private companion object {
+        const val ROM_END = 0x7FFF
+        const val SERIAL_DATA = 0xFF01
+        const val SERIAL_CONTROL = 0xFF02
+        val SERIAL_TRANSFER_START = 0x81.toUByte()
     }
 }

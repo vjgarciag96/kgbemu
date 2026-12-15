@@ -52,7 +52,7 @@ sealed interface Instruction {
      * mustn't change).
      */
     data class Inc(
-        val target: Register,
+        val target: IncDecTarget,
     ) : IncDecInstruction
 
     /**
@@ -60,7 +60,7 @@ sealed interface Instruction {
      * mustn't change).
      */
     data class Dec(
-        val target: Register,
+        val target: IncDecTarget,
     ) : IncDecInstruction
 
     /**

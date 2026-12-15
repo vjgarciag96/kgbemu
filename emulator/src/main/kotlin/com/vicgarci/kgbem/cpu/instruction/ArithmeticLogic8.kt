@@ -80,15 +80,32 @@ private fun CPUInstructionScope.sbc(target: Operand8) {
 }
 
 private fun CPUInstructionScope.and(target: Operand8) {
-    writeAccumulator(readAccumulator() and readOperand8(target))
+    val result = readAccumulator() and readOperand8(target)
+    writeAccumulator(result)
+    writeLogicFlags(result, halfCarry = true)
 }
 
 private fun CPUInstructionScope.or(target: Operand8) {
-    writeAccumulator(readAccumulator() or readOperand8(target))
+    val result = readAccumulator() or readOperand8(target)
+    writeAccumulator(result)
+    writeLogicFlags(result)
 }
 
 private fun CPUInstructionScope.xor(target: Operand8) {
-    writeAccumulator(readAccumulator() xor readOperand8(target))
+    val result = readAccumulator() xor readOperand8(target)
+    writeAccumulator(result)
+    writeLogicFlags(result)
+}
+
+private fun CPUInstructionScope.writeLogicFlags(result: UByte, halfCarry: Boolean = false) {
+    writeFlagsRegister(
+        FlagsRegister(
+            zero = result == 0.toUByte(),
+            subtract = false,
+            halfCarry = halfCarry,
+            carry = false,
+        ).toUByte()
+    )
 }
 
 private fun CPUInstructionScope.cp(target: Operand8) {

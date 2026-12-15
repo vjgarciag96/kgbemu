@@ -160,4 +160,14 @@ class RegistersTest {
             ).toUByte(),
         )
     }
+
+    @Test
+    fun postBoot() {
+        val registers = Registers.postBoot()
+
+        assertEquals(
+            listOf(0x01B0, 0x0013, 0x00D8, 0x014D).map { it.toUShort() },
+            listOf(registers.af, registers.bc, registers.de, registers.hl),
+        )
+    }
 }

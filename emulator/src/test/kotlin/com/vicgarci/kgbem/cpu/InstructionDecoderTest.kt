@@ -376,4 +376,19 @@ class InstructionDecoderTest {
 
         assertEquals(Instruction.Rlc(MemoryAtHl), instruction)
     }
+
+    @Test
+    fun decode_accumulator_rotates() {
+        val instructions = listOf(0x07, 0x0F, 0x17, 0x1F).map { opcode ->
+            InstructionDecoder.decode(
+                instructionByte = opcode.toUByte(),
+                prefixed = false,
+            )
+        }
+
+        assertEquals(
+            listOf(Instruction.Rlca, Instruction.Rrca, Instruction.Rla, Instruction.Rra),
+            instructions,
+        )
+    }
 }

@@ -122,6 +122,92 @@ class CPUTest {
     }
 
     @Test
+    fun sub_memoryAtHl() {
+        registers.a = 0x10.toUByte()
+        registers.hl = 0x1234.toUShort()
+        memory[0x1234] = 0x05.toUByte()
+        memory[0] = 0x96.toUByte() // SUB (HL) opcode
+
+        cpu.step()
+
+        assertEquals(0x0B.toUByte(), registers.a)
+    }
+
+    @Test
+    fun and_zeroResult_setsZeroAndHalfCarryAndClearsCarry() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = false,
+            subtract = true,
+            halfCarry = false,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0xE6.toUByte() // AND n opcode
+        memory[1] = 0x0F.toUByte()
+
+        cpu.step()
+
+        assertEquals(
+            FlagsRegister(zero = true, subtract = false, halfCarry = true, carry = false),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun and_nonZeroResult_clearsZeroFlag() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = false,
+            halfCarry = false,
+            carry = false,
+        ).toUByte()
+        memory[0] = 0xE6.toUByte() // AND n opcode
+        memory[1] = 0x30.toUByte()
+
+        cpu.step()
+
+        assertFalse(registers.f.toFlagsRegister().zero, "AND with a non-zero result must clear the zero flag")
+    }
+
+    @Test
+    fun xor_zeroResult_setsOnlyZeroFlag() {
+        registers.a = 0x0F.toUByte()
+        registers.f = FlagsRegister(
+            zero = false,
+            subtract = true,
+            halfCarry = true,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0xEE.toUByte() // XOR n opcode
+        memory[1] = 0x0F.toUByte()
+
+        cpu.step()
+
+        assertEquals(
+            FlagsRegister(zero = true, subtract = false, halfCarry = false, carry = false),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun or_nonZeroResult_clearsAllFlags() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0xF6.toUByte() // OR n opcode
+        memory[1] = 0x0F.toUByte()
+
+        cpu.step()
+
+        assertEquals(FlagsRegisterFixtures.FLAGS_NOT_SET, registers.f.toFlagsRegister())
+    }
+
+    @Test
     fun cp_immediate() {
         registers.a = 0x10.toUByte()
         memory[0] = 0xFE.toUByte() // CP n opcode
@@ -475,6 +561,78 @@ class CPUTest {
     }
 
     @Test
+    fun rightRotateAThroughCarry_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x01.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rra)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun leftRotateAThroughCarry_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x80.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rla)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun rightRotateA_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x01.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rrca)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun leftRotateA_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x80.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rlca)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
     fun cpl() {
         registers.a = 0xF0.toUByte()
         memory[0] = 0x2F.toUByte() // CPL opcode
@@ -482,6 +640,25 @@ class CPUTest {
         cpu.step()
 
         assertEquals(0x0F.toUByte(), registers.a)
+    }
+
+    @Test
+    fun cpl_setsSubtractAndHalfCarryAndKeepsOtherFlags() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = false,
+            halfCarry = false,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0x2F.toUByte() // CPL opcode
+
+        cpu.step()
+
+        assertEquals(
+            FlagsRegister(zero = true, subtract = true, halfCarry = true, carry = true),
+            registers.f.toFlagsRegister(),
+        )
     }
 
     @Test
@@ -639,6 +816,21 @@ class CPUTest {
         assertEquals(0b01111000.toUByte(), registers.b)
         val flags = registers.f.toFlagsRegister()
         assertFalse(flags.carry)
+    }
+
+    @Test
+    fun shiftRightLogically_clearsSubtractAndHalfCarry() {
+        registers.b = 0x02.toUByte()
+        registers.f = FlagsRegister(
+            zero = false,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Srl(Register8.B))
+
+        assertEquals(FlagsRegisterFixtures.FLAGS_NOT_SET, registers.f.toFlagsRegister())
     }
 
     @Test
@@ -1000,13 +1192,15 @@ class CPUTest {
 
     @Test
     fun halt_stopsExecutionUntilInterrupt() {
-        memory[0] = 0x76.toUByte() // HALT opcode
-        memory[1] = 0x00.toUByte() // NOP opcode
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x76.toUByte() // HALT opcode
+        memory[2] = 0x00.toUByte() // NOP opcode
 
         cpu.step()
-        assertEquals(0x01.toUShort(), programCounter.get())
         cpu.step()
-        assertEquals(0x01.toUShort(), programCounter.get())
+        assertEquals(0x02.toUShort(), programCounter.get())
+        cpu.step()
+        assertEquals(0x02.toUShort(), programCounter.get())
 
         memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
         memoryBus.setInterruptEnableBit(0, true)
@@ -1054,7 +1248,9 @@ class CPUTest {
 
     @Test
     fun interrupt_servicesHighestPriorityInterrupt() {
-        memory[0] = 0x00.toUByte() // NOP opcode
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x00.toUByte() // NOP opcode
+        cpu.step()
         // Timer interrupt
         memoryBus.setInterruptFlagBit(2, true)
         memoryBus.setInterruptEnableBit(2, true)
@@ -1065,6 +1261,25 @@ class CPUTest {
         cpu.step()
 
         // PC jumps to V-Blank handler
+        assertEquals(0x40.toUShort(), programCounter.get())
+    }
+
+    @Test
+    fun interrupt_notServicedUntilEnableInterrupts() {
+        memory[0] = 0x00.toUByte() // NOP opcode
+        memory[1] = 0xFB.toUByte() // EI opcode
+        memory[2] = 0x00.toUByte() // NOP opcode
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+
+        // interrupts start disabled, so the NOP runs
+        cpu.step()
+        assertEquals(0x01.toUShort(), programCounter.get())
+
+        // enable interrupts
+        cpu.step()
+        // PC jumps to V-Blank handler
+        cpu.step()
         assertEquals(0x40.toUShort(), programCounter.get())
     }
 

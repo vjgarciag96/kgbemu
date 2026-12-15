@@ -13,7 +13,7 @@ class CPU(
     private val stackPointer: StackPointer = StackPointer(),
 ) : CPUInstructionScope {
 
-    private var globalInterruptEnabled = true
+    private var globalInterruptEnabled = false
     private var enableGlobalInterruptPending = false
     private var halted = false
 
@@ -312,6 +312,22 @@ class CPU(
 
     override fun haltCpu() {
         halted = true
+    }
+
+    companion object {
+
+        /**
+         * CPU in the DMG post-boot state (boot ROM skipped) on [memoryBus]: execution starts at
+         * the cartridge entry point 0x0100 with SP at 0xFFFE and interrupts disabled.
+         */
+        fun postBoot(memoryBus: MemoryBus): CPU {
+            return CPU(
+                registers = Registers.postBoot(),
+                programCounter = ProgramCounter(0x0100.toUShort()),
+                memoryBus = memoryBus,
+                stackPointer = StackPointer(0xFFFE.toUShort()),
+            )
+        }
     }
 }
 

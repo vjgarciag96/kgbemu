@@ -7,6 +7,7 @@ object InstructionDecoder {
     private val INC_DEC_R8_OPCODES = setOf(
         0x04, 0x0C, 0x14, 0x1C, 0x24, 0x2C, 0x3C, // INC
         0x05, 0x0D, 0x15, 0x1D, 0x25, 0x2D, 0x3D, // DEC
+        0x34, 0x35, // INC (HL), DEC (HL)
     )
 
     private val INC_DEC_R16_OPCODES = setOf(
@@ -29,18 +30,7 @@ object InstructionDecoder {
 
     private fun decodePrefixed(instructionByte: UByte): Instruction? {
         // Bits 0..2 encode the target register (B,C,D,E,H,L,(HL),A).
-        val target = instructionByte.toInt() and 0x07
-        val targetRegister = when (target) {
-            0b000 -> Register8.B
-            0b001 -> Register8.C
-            0b010 -> Register8.D
-            0b011 -> Register8.E
-            0b100 -> Register8.H
-            0b101 -> Register8.L
-            0b110 -> MemoryAtHl
-            0b111 -> Register8.A
-            else -> null
-        } ?: return null
+        val targetRegister = decodeR8(instructionByte.toInt())
 
         // Bits 6..7 select the opcode group; bits 3..5 select op/bit index.
         val opGroup = (instructionByte.toInt() ushr 6) and 0x03
@@ -142,18 +132,7 @@ object InstructionDecoder {
 
             in 0x80..0xBF -> {
                 val opGroup = (instructionByte.toInt() shr 3) and 0x07
-                val target = instructionByte.toInt() and 0x07
-
-                val register = when (target) {
-                    0b111 -> Register8.A
-                    0b000 -> Register8.B
-                    0b001 -> Register8.C
-                    0b010 -> Register8.D
-                    0b011 -> Register8.E
-                    0b100 -> Register8.H
-                    0b101 -> Register8.L
-                    else -> error("Invalid register $target")
-                }
+                val register = decodeR8(instructionByte.toInt())
 
                 when (opGroup) {
                     0b000 -> Instruction.Add(register)
@@ -170,16 +149,7 @@ object InstructionDecoder {
 
             in INC_DEC_R8_OPCODES -> {
                 val opGroup = instructionByte.toInt() and 0xC7
-                val target = when (val register = instructionByte.toInt() ushr 3) {
-                    0b000 -> Register8.B
-                    0b001 -> Register8.C
-                    0b010 -> Register8.D
-                    0b011 -> Register8.E
-                    0b100 -> Register8.H
-                    0b101 -> Register8.L
-                    0b111 -> Register8.A
-                    else -> error("Invalid register for INC/DEC: $register")
-                }
+                val target = decodeR8(instructionByte.toInt() ushr 3)
 
                 when (opGroup) {
                     0x04 -> Instruction.Inc(target)
@@ -220,32 +190,8 @@ object InstructionDecoder {
             0xF9 -> Instruction.LdSpHl
 
             in LD_R8HL_R8_OPCODES -> {
-                val source = instructionByte.toInt() and 0x07
-                val target = (instructionByte.toInt() ushr 3) and 0x07
-
-                val sourceRegister = when (source) {
-                    0b111 -> Register8.A
-                    0b000 -> Register8.B
-                    0b001 -> Register8.C
-                    0b010 -> Register8.D
-                    0b011 -> Register8.E
-                    0b100 -> Register8.H
-                    0b101 -> Register8.L
-                    0b110 -> MemoryAtHl
-                    else -> error("Invalid source register $source")
-                }
-
-                val targetRegister = when (target) {
-                    0b111 -> Register8.A
-                    0b000 -> Register8.B
-                    0b001 -> Register8.C
-                    0b010 -> Register8.D
-                    0b011 -> Register8.E
-                    0b100 -> Register8.H
-                    0b101 -> Register8.L
-                    0b110 -> MemoryAtHl
-                    else -> error("Invalid target register $target")
-                }
+                val sourceRegister = decodeR8(instructionByte.toInt())
+                val targetRegister = decodeR8(instructionByte.toInt() ushr 3)
 
                 Instruction.Ld8(sourceRegister, targetRegister)
             }
@@ -254,6 +200,11 @@ object InstructionDecoder {
             0x2A -> Instruction.LdIncAHL
             0x32 -> Instruction.LdDecHLA
             0x3A -> Instruction.LdDecAHL
+
+            0x07 -> Instruction.Rlca
+            0x0F -> Instruction.Rrca
+            0x17 -> Instruction.Rla
+            0x1F -> Instruction.Rra
 
             0x2F -> Instruction.Cpl
 
@@ -276,6 +227,22 @@ object InstructionDecoder {
             0x00 -> Instruction.Nop
 
             else -> null
+        }
+    }
+
+    /**
+     * Decodes the r8 operand in the lowest 3 bits of [bits]; higher bits are ignored.
+     */
+    private fun decodeR8(bits: Int): R8 {
+        return when (bits and 0x07) {
+            0b000 -> Register8.B
+            0b001 -> Register8.C
+            0b010 -> Register8.D
+            0b011 -> Register8.E
+            0b100 -> Register8.H
+            0b101 -> Register8.L
+            0b110 -> MemoryAtHl
+            else -> Register8.A
         }
     }
 }

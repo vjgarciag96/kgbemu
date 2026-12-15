@@ -52,6 +52,25 @@ data class Registers(
         val low = (this.toInt() and 0x00FF).toUByte()
         return high to low
     }
+
+    companion object {
+
+        /**
+         * DMG register values right after the boot ROM hands over to the cartridge.
+         */
+        fun postBoot(): Registers {
+            return Registers(
+                a = 0x01.toUByte(),
+                b = 0x00.toUByte(),
+                c = 0x13.toUByte(),
+                d = 0x00.toUByte(),
+                e = 0xD8.toUByte(),
+                f = 0xB0.toUByte(),
+                h = 0x01.toUByte(),
+                l = 0x4D.toUByte(),
+            )
+        }
+    }
 }
 
 /**
