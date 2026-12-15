@@ -9,8 +9,8 @@ on:
         - main
 
 jobs:
-  jvm-build:
-    name: Test with JVM
+  build:
+    name: Build and test
     runs-on: ubuntu-latest
 
     steps:
@@ -23,5 +23,5 @@ jobs:
         distribution: 'zulu'
         java-version: '17'
 
-    - name: Test
-      run: ./gradlew :composeApp:cleanJvmTest :composeApp:jvmTest
+    - name: Build and test
+      run: ./gradlew :emulator:test :app:assembleDebug
