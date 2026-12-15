@@ -122,6 +122,63 @@ class CPUTest {
     }
 
     @Test
+    fun and_zeroResult_setsZeroAndHalfCarryAndClearsCarry() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = false,
+            subtract = true,
+            halfCarry = false,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0xE6.toUByte() // AND n opcode
+        memory[1] = 0x0F.toUByte()
+
+        cpu.step()
+
+        assertEquals(
+            FlagsRegister(zero = true, subtract = false, halfCarry = true, carry = false),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun xor_zeroResult_setsOnlyZeroFlag() {
+        registers.a = 0x0F.toUByte()
+        registers.f = FlagsRegister(
+            zero = false,
+            subtract = true,
+            halfCarry = true,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0xEE.toUByte() // XOR n opcode
+        memory[1] = 0x0F.toUByte()
+
+        cpu.step()
+
+        assertEquals(
+            FlagsRegister(zero = true, subtract = false, halfCarry = false, carry = false),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun or_nonZeroResult_clearsAllFlags() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0xF6.toUByte() // OR n opcode
+        memory[1] = 0x0F.toUByte()
+
+        cpu.step()
+
+        assertEquals(FlagsRegisterFixtures.FLAGS_NOT_SET, registers.f.toFlagsRegister())
+    }
+
+    @Test
     fun cp_immediate() {
         registers.a = 0x10.toUByte()
         memory[0] = 0xFE.toUByte() // CP n opcode
