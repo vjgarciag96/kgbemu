@@ -37,6 +37,12 @@ private fun CPUInstructionScope.scf() {
 
 private fun CPUInstructionScope.cpl() {
     writeAccumulator(readAccumulator().inv())
+    writeFlagsRegister(
+        readFlagsRegister().toFlagsRegister().copy(
+            subtract = true,
+            halfCarry = true,
+        ).toUByte()
+    )
 }
 
 private fun CPUInstructionScope.daa() {

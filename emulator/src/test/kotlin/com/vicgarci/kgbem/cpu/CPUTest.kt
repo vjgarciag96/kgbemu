@@ -554,6 +554,25 @@ class CPUTest {
     }
 
     @Test
+    fun cpl_setsSubtractAndHalfCarryAndKeepsOtherFlags() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = false,
+            halfCarry = false,
+            carry = true,
+        ).toUByte()
+        memory[0] = 0x2F.toUByte() // CPL opcode
+
+        cpu.step()
+
+        assertEquals(
+            FlagsRegister(zero = true, subtract = true, halfCarry = true, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
     fun scf() {
         registers.f = FlagsRegisterFixtures.FLAGS_NOT_SET.copy(
             carry = false,
