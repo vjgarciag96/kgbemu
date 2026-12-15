@@ -544,6 +544,78 @@ class CPUTest {
     }
 
     @Test
+    fun rightRotateAThroughCarry_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x01.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rra)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun leftRotateAThroughCarry_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x80.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rla)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun rightRotateA_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x01.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rrca)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
+    fun leftRotateA_clearsZeroSubtractAndHalfCarry() {
+        registers.a = 0x80.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Rlca)
+
+        assertEquals(
+            FlagsRegister(zero = false, subtract = false, halfCarry = false, carry = true),
+            registers.f.toFlagsRegister(),
+        )
+    }
+
+    @Test
     fun cpl() {
         registers.a = 0xF0.toUByte()
         memory[0] = 0x2F.toUByte() // CPL opcode

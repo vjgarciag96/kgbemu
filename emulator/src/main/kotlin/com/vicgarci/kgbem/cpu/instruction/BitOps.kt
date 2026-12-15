@@ -33,11 +33,7 @@ private fun CPUInstructionScope.rra() {
     val rotatedA = readAccumulator().toInt() ushr 1
     val rotatedCarry = carryBit shl 7
     writeAccumulator(((rotatedA or rotatedCarry) and 0xFF).toUByte())
-    writeFlagsRegister(
-        flags.copy(
-            carry = leastSignificantBit == 0b1.toUByte(),
-        ).toUByte()
-    )
+    writeAccumulatorRotateFlags(carry = leastSignificantBit == 0b1.toUByte())
 }
 
 private fun CPUInstructionScope.rr(target: Operand8) {
@@ -82,11 +78,7 @@ private fun CPUInstructionScope.rla() {
     val carryBit = if (flags.carry) 0b1 else 0b0
     val rotatedA = readAccumulator().toInt() shl 1
     writeAccumulator(((rotatedA or carryBit) and 0xFF).toUByte())
-    writeFlagsRegister(
-        flags.copy(
-            carry = (mostSignificantBit and 0xFF).toUByte() == 0b1.toUByte(),
-        ).toUByte()
-    )
+    writeAccumulatorRotateFlags(carry = (mostSignificantBit and 0xFF).toUByte() == 0b1.toUByte())
 }
 
 private fun CPUInstructionScope.rl(target: Operand8) {
@@ -125,24 +117,28 @@ private fun CPUInstructionScope.rlc(target: Operand8) {
 
 private fun CPUInstructionScope.rrca() {
     val leastSignificantBit = readAccumulator() and 0b1.toUByte()
-    val flags = readFlagsRegister().toFlagsRegister()
     val rotatedA = (readAccumulator().toInt() ushr 1) or (leastSignificantBit.toInt() shl 7)
     writeAccumulator((rotatedA and 0xFF).toUByte())
-    writeFlagsRegister(
-        flags.copy(
-            carry = leastSignificantBit == 0b1.toUByte(),
-        ).toUByte()
-    )
+    writeAccumulatorRotateFlags(carry = leastSignificantBit == 0b1.toUByte())
 }
 
 private fun CPUInstructionScope.rlca() {
     val mostSignificantBit = (readAccumulator() and (0b1 shl 7).toUByte()).toInt() ushr 7
-    val flags = readFlagsRegister().toFlagsRegister()
     val rotatedA = readAccumulator().toInt() shl 1
     writeAccumulator(((rotatedA or mostSignificantBit) and 0xFF).toUByte())
+    writeAccumulatorRotateFlags(carry = (mostSignificantBit and 0xFF).toUByte() == 0b1.toUByte())
+}
+
+/**
+ * Rotations of A always clear the zero flag, unlike their CB-prefixed counterparts.
+ */
+private fun CPUInstructionScope.writeAccumulatorRotateFlags(carry: Boolean) {
     writeFlagsRegister(
-        flags.copy(
-            carry = (mostSignificantBit and 0xFF).toUByte() == 0b1.toUByte(),
+        FlagsRegister(
+            zero = false,
+            subtract = false,
+            halfCarry = false,
+            carry = carry,
         ).toUByte()
     )
 }
