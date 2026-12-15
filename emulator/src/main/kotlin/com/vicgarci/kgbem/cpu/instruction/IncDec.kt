@@ -2,9 +2,8 @@ package com.vicgarci.kgbem.cpu.instruction
 
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toFlagsRegister
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toUByte
+import com.vicgarci.kgbem.cpu.IncDecTarget
 import com.vicgarci.kgbem.cpu.Instruction
-import com.vicgarci.kgbem.cpu.Data16
-import com.vicgarci.kgbem.cpu.Operand
 import com.vicgarci.kgbem.cpu.Operand8
 import com.vicgarci.kgbem.cpu.Register16
 import com.vicgarci.kgbem.cpu.overflowAdd
@@ -17,19 +16,17 @@ internal fun CPUInstructionScope.executeIncDec(instruction: Instruction.IncDecIn
     }
 }
 
-private fun CPUInstructionScope.inc(target: Operand) {
+private fun CPUInstructionScope.inc(target: IncDecTarget) {
     when (target) {
         is Register16 -> inc16(target)
         is Operand8 -> inc8(target)
-        Data16 -> error("Cannot increment Data16 operand")
     }
 }
 
-private fun CPUInstructionScope.dec(target: Operand) {
+private fun CPUInstructionScope.dec(target: IncDecTarget) {
     when (target) {
         is Register16 -> dec16(target)
         is Operand8 -> dec8(target)
-        Data16 -> error("Cannot decrement Data16 operand")
     }
 }
 
