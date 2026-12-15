@@ -1000,13 +1000,15 @@ class CPUTest {
 
     @Test
     fun halt_stopsExecutionUntilInterrupt() {
-        memory[0] = 0x76.toUByte() // HALT opcode
-        memory[1] = 0x00.toUByte() // NOP opcode
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x76.toUByte() // HALT opcode
+        memory[2] = 0x00.toUByte() // NOP opcode
 
         cpu.step()
-        assertEquals(0x01.toUShort(), programCounter.get())
         cpu.step()
-        assertEquals(0x01.toUShort(), programCounter.get())
+        assertEquals(0x02.toUShort(), programCounter.get())
+        cpu.step()
+        assertEquals(0x02.toUShort(), programCounter.get())
 
         memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
         memoryBus.setInterruptEnableBit(0, true)
@@ -1054,7 +1056,9 @@ class CPUTest {
 
     @Test
     fun interrupt_servicesHighestPriorityInterrupt() {
-        memory[0] = 0x00.toUByte() // NOP opcode
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x00.toUByte() // NOP opcode
+        cpu.step()
         // Timer interrupt
         memoryBus.setInterruptFlagBit(2, true)
         memoryBus.setInterruptEnableBit(2, true)
@@ -1065,6 +1069,25 @@ class CPUTest {
         cpu.step()
 
         // PC jumps to V-Blank handler
+        assertEquals(0x40.toUShort(), programCounter.get())
+    }
+
+    @Test
+    fun interrupt_notServicedUntilEnableInterrupts() {
+        memory[0] = 0x00.toUByte() // NOP opcode
+        memory[1] = 0xFB.toUByte() // EI opcode
+        memory[2] = 0x00.toUByte() // NOP opcode
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+
+        // interrupts start disabled, so the NOP runs
+        cpu.step()
+        assertEquals(0x01.toUShort(), programCounter.get())
+
+        // enable interrupts
+        cpu.step()
+        // PC jumps to V-Blank handler
+        cpu.step()
         assertEquals(0x40.toUShort(), programCounter.get())
     }
 

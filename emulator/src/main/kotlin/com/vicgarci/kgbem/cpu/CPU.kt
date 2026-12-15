@@ -13,7 +13,7 @@ class CPU(
     private val stackPointer: StackPointer = StackPointer(),
 ) : CPUInstructionScope {
 
-    private var globalInterruptEnabled = true
+    private var globalInterruptEnabled = false
     private var enableGlobalInterruptPending = false
     private var halted = false
 
