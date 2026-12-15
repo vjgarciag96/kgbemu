@@ -154,6 +154,23 @@ class CPUTest {
     }
 
     @Test
+    fun and_nonZeroResult_clearsZeroFlag() {
+        registers.a = 0xF0.toUByte()
+        registers.f = FlagsRegister(
+            zero = true,
+            subtract = false,
+            halfCarry = false,
+            carry = false,
+        ).toUByte()
+        memory[0] = 0xE6.toUByte() // AND n opcode
+        memory[1] = 0x30.toUByte()
+
+        cpu.step()
+
+        assertFalse(registers.f.toFlagsRegister().zero, "AND with a non-zero result must clear the zero flag")
+    }
+
+    @Test
     fun xor_zeroResult_setsOnlyZeroFlag() {
         registers.a = 0x0F.toUByte()
         registers.f = FlagsRegister(
