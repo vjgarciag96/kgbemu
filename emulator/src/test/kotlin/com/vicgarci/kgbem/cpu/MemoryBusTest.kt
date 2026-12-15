@@ -54,6 +54,15 @@ class MemoryBusTest {
     }
 
     @Test
+    fun loadRom_ignoresWriteToLastRomAddress() {
+        memoryBus.loadRom(ByteArray(0x8000) { 0x12 })
+
+        memoryBus.writeByte(0x7FFF.toUShort(), 0x01.toUByte())
+
+        assertEquals(0x12.toUByte(), memoryBus.readByte(0x7FFF.toUShort()))
+    }
+
+    @Test
     fun loadRom_keepsWritesOutsideRomArea() {
         memoryBus.loadRom(ByteArray(0x8000))
 
