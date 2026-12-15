@@ -802,6 +802,21 @@ class CPUTest {
     }
 
     @Test
+    fun shiftRightLogically_clearsSubtractAndHalfCarry() {
+        registers.b = 0x02.toUByte()
+        registers.f = FlagsRegister(
+            zero = false,
+            subtract = true,
+            halfCarry = true,
+            carry = false,
+        ).toUByte()
+
+        cpu.execute(Instruction.Srl(Register8.B))
+
+        assertEquals(FlagsRegisterFixtures.FLAGS_NOT_SET, registers.f.toFlagsRegister())
+    }
+
+    @Test
     fun shiftRightLogically_shiftsToZero() {
         registers.b = 0b1.toUByte()
         registers.f = FlagsRegister(

@@ -174,8 +174,10 @@ private fun CPUInstructionScope.srl(target: Operand8) {
     val shiftedValue = ((targetValue.toInt() ushr 1) and 0xFF).toUByte()
 
     writeFlagsRegister(
-        readFlagsRegister().toFlagsRegister().copy(
+        FlagsRegister(
             zero = shiftedValue == 0b0.toUByte(),
+            subtract = false,
+            halfCarry = false,
             carry = leastSignificantBit == 0b1.toUByte(),
         ).toUByte()
     )
