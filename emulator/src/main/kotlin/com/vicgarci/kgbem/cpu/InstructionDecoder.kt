@@ -152,6 +152,7 @@ object InstructionDecoder {
                     0b011 -> Register8.E
                     0b100 -> Register8.H
                     0b101 -> Register8.L
+                    0b110 -> MemoryAtHl
                     else -> error("Invalid register $target")
                 }
 

@@ -122,6 +122,18 @@ class CPUTest {
     }
 
     @Test
+    fun sub_memoryAtHl() {
+        registers.a = 0x10.toUByte()
+        registers.hl = 0x1234.toUShort()
+        memory[0x1234] = 0x05.toUByte()
+        memory[0] = 0x96.toUByte() // SUB (HL) opcode
+
+        cpu.step()
+
+        assertEquals(0x0B.toUByte(), registers.a)
+    }
+
+    @Test
     fun and_zeroResult_setsZeroAndHalfCarryAndClearsCarry() {
         registers.a = 0xF0.toUByte()
         registers.f = FlagsRegister(
