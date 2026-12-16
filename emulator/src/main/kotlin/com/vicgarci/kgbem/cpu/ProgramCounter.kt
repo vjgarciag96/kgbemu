@@ -33,4 +33,14 @@ class ProgramCounter(
     fun increaseBy(stepSize: Int) {
         value = (value.toInt() + stepSize).toUShort()
     }
+
+    companion object {
+
+        /**
+         * Program counter in the DMG post-boot state: at the cartridge entry point 0x0100.
+         */
+        fun postBoot(): ProgramCounter {
+            return ProgramCounter(0x0100.toUShort())
+        }
+    }
 }

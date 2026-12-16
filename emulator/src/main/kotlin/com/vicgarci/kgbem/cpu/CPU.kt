@@ -9,7 +9,7 @@ import kotlin.toUByte
 class CPU(
     private val registers: Registers,
     private val programCounter: ProgramCounter,
-    private val memoryBus: MemoryBus,
+    private val memoryBus: CpuBus,
     private val stackPointer: StackPointer = StackPointer(),
 ) : CPUInstructionScope {
 
@@ -340,10 +340,10 @@ class CPU(
          * CPU in the DMG post-boot state (boot ROM skipped) on [memoryBus]: execution starts at
          * the cartridge entry point 0x0100 with SP at 0xFFFE and interrupts disabled.
          */
-        fun postBoot(memoryBus: MemoryBus): CPU {
+        fun postBoot(memoryBus: CpuBus): CPU {
             return CPU(
                 registers = Registers.postBoot(),
-                programCounter = ProgramCounter(0x0100.toUShort()),
+                programCounter = ProgramCounter.postBoot(),
                 memoryBus = memoryBus,
                 stackPointer = StackPointer(0xFFFE.toUShort()),
             )
