@@ -283,6 +283,21 @@ class MemoryBusTest {
     @Test
     fun register_justBeforeLy_roundTrips() = assertRoundTrips(0xFF43)
 
+    // KEY1 (CGB only)
+
+    @Test
+    fun key1_readsFFAfterWrite() {
+        memoryBus.writeByte(KEY1, 0x01.toUByte())
+
+        assertEquals(0xFF.toUByte(), memoryBus.readByte(KEY1))
+    }
+
+    @Test
+    fun register_justBeforeKey1_roundTrips() = assertRoundTrips(0xFF4C)
+
+    @Test
+    fun register_justAfterKey1_roundTrips() = assertRoundTrips(0xFF4E)
+
     // Cartridge routing
 
     @Test
@@ -451,6 +466,7 @@ class MemoryBusTest {
         val TAC = 0xFF07.toUShort()
         val IF = 0xFF0F.toUShort()
         val LY = 0xFF44.toUShort()
+        val KEY1 = 0xFF4D.toUShort()
         val IE = 0xFFFF.toUShort()
     }
 }
