@@ -26,6 +26,16 @@ class Mbc1Test {
     }
 
     @Test
+    fun fromRom_laterChangesToSourceArray_doNotReachCartridge() {
+        val rom = TestRom.build(type = 0x01)
+        val cartridge = Cartridge.fromRom(rom)
+
+        rom[0x4000] = 0x55
+
+        assertEquals(1, cartridge.romBank(0x4000))
+    }
+
+    @Test
     fun powerOn_switchableAreaShowsBank1() {
         val cartridge = mbc1(romSizeCode = FOUR_BANKS)
 

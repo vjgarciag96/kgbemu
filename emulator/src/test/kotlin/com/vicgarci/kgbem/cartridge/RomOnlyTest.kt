@@ -14,6 +14,16 @@ class RomOnlyTest {
     }
 
     @Test
+    fun fromRom_laterChangesToSourceArray_doNotReachCartridge() {
+        val rom = TestRom.build(type = 0x00)
+        val cartridge = Cartridge.fromRom(rom)
+
+        rom[0x0000] = 0x55
+
+        assertEquals(0x00.toUByte(), cartridge.readRom(0x0000.toUShort()))
+    }
+
+    @Test
     fun readRom_atFirstAddress_readsBank0() {
         assertEquals(0x00.toUByte(), cartridge.readRom(0x0000.toUShort()))
     }

@@ -21,15 +21,16 @@ sealed interface Cartridge {
     companion object {
 
         /**
-         * Builds the cartridge described by [rom]'s header.
+         * Builds the cartridge described by [rom]'s header, on a copy of [rom].
          *
          * @throws IllegalArgumentException for unsupported or inconsistent headers.
          */
         fun fromRom(rom: ByteArray): Cartridge {
             val header = CartridgeHeader.parse(rom)
+            val image = rom.copyOf()
             return when (header.mapper) {
-                CartridgeHeader.Mapper.ROM_ONLY -> RomOnly(rom)
-                CartridgeHeader.Mapper.MBC1 -> Mbc1(rom, header.romBanks, header.ramSize)
+                CartridgeHeader.Mapper.ROM_ONLY -> RomOnly(image)
+                CartridgeHeader.Mapper.MBC1 -> Mbc1(image, header.romBanks, header.ramSize)
             }
         }
     }
