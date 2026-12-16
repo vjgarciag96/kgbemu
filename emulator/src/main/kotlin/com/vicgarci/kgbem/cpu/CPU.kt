@@ -54,9 +54,10 @@ class CPU(
 
         val instruction = InstructionDecoder.decode(instructionByte, prefixed)
             ?: error("Invalid instruction $instructionByte")
+        // EI takes effect once the instruction after it completes, unless that instruction is DI.
+        val enableAfterThisInstruction = enableGlobalInterruptPending
         execute(instruction)
-
-        if (enableGlobalInterruptPending) {
+        if (enableAfterThisInstruction && enableGlobalInterruptPending) {
             globalInterruptEnabled = true
             enableGlobalInterruptPending = false
         }
@@ -318,6 +319,10 @@ class CPU(
 
     override fun onBranchTaken() {
         branchTaken = true
+    }
+
+    override fun enableGlobalInterrupts() {
+        globalInterruptEnabled = true
     }
 
     override fun scheduleEnableGlobalInterrupt() {

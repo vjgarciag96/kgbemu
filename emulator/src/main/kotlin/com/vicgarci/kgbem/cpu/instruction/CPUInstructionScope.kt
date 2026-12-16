@@ -39,6 +39,11 @@ internal interface CPUInstructionScope {
 
     /** Reports that the conditional branch of the current instruction was taken. */
     fun onBranchTaken()
+
+    /** Enables interrupts immediately (RETI). */
+    fun enableGlobalInterrupts()
+
+    /** Enables interrupts once the next instruction has completed (EI). */
     fun scheduleEnableGlobalInterrupt()
     fun disableGlobalInterrupts()
     fun haltCpu()

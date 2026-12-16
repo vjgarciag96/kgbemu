@@ -65,7 +65,7 @@ private fun CPUInstructionScope.ret(condition: JumpCondition) {
 
 private fun CPUInstructionScope.returnAndEnableInterrupts() {
     returnFromSubroutine()
-    scheduleEnableGlobalInterrupt()
+    enableGlobalInterrupts()
 }
 
 private fun CPUInstructionScope.rst(address: UByte) {
