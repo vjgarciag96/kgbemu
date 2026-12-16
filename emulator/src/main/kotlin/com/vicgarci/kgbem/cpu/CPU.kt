@@ -20,9 +20,16 @@ class CPU(
     private var branchTaken = false
 
     /**
-     * Runs one instruction, interrupt dispatch, or halted cycle and returns the T-cycles it took.
+     * Runs one instruction, interrupt dispatch, or halted cycle, advances the devices behind the
+     * memory bus by the T-cycles it took, and returns them.
      */
     fun step(): Int {
+        val tCycles = executeNext()
+        memoryBus.tick(tCycles)
+        return tCycles
+    }
+
+    private fun executeNext(): Int {
         val pending = anyInterruptPending()
         if (globalInterruptEnabled && pending) {
             halted = false

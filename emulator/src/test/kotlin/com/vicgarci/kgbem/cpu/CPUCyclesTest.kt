@@ -33,6 +33,18 @@ class CPUCyclesTest {
     )
 
     @Test
+    fun step_advancesTimerByItsTCycles() {
+        memoryBus.writeByte(0xFF07.toUShort(), 0x05.toUByte()) // TAC: TIMA every 16 T-cycles
+        memory[0] = 0xFA.toUByte() // LD A,(nn), 16 T-cycles
+        memory[1] = 0x00.toUByte()
+        memory[2] = 0xC0.toUByte()
+
+        cpu.step()
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(0xFF05.toUShort()), "TIMA")
+    }
+
+    @Test
     fun nop_takes4() {
         memory[0] = 0x00.toUByte() // NOP
 

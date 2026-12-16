@@ -6,6 +6,7 @@ class MemoryBus(
 ) {
 
     private var romLoaded = false
+    private val timer = Timer(requestInterrupt = { setInterruptFlagBit(TIMER_INTERRUPT, true) })
 
     /**
      * Get the interrupt pending mask, which indicates which interrupts are both
@@ -37,13 +38,19 @@ class MemoryBus(
         get() = memory[0xFFFF]
 
     fun readByte(address: UShort): UByte {
-        return memory[address.toInt()]
+        val index = address.toInt()
+        if (index in Timer.ADDRESSES) return timer.read(address)
+        return memory[index]
     }
 
     fun writeByte(address: UShort, value: UByte) {
         val index = address.toInt()
         // Cartridge ROM is read-only; writes there target MBC registers, which are not modelled.
         if (romLoaded && index <= ROM_END) return
+        if (index in Timer.ADDRESSES) {
+            timer.write(address, value)
+            return
+        }
         if (index == SERIAL_CONTROL && value == SERIAL_TRANSFER_START) {
             serialListener?.onByteTransferred(memory[SERIAL_DATA])
             // The transfer completes instantly, clearing the transfer start bit.
@@ -61,6 +68,13 @@ class MemoryBus(
         require(rom.size <= ROM_END + 1) { "ROM of ${rom.size} bytes does not fit in 32KB" }
         rom.forEachIndexed { index, byte -> memory[index] = byte.toUByte() }
         romLoaded = true
+    }
+
+    /**
+     * Advances the time-driven devices behind the bus by [tCycles].
+     */
+    fun tick(tCycles: Int) {
+        timer.tick(tCycles)
     }
 
     fun anyInterruptPending(): Boolean {
@@ -88,6 +102,7 @@ class MemoryBus(
 
     private companion object {
         const val ROM_END = 0x7FFF
+        const val TIMER_INTERRUPT = 2
         const val SERIAL_DATA = 0xFF01
         const val SERIAL_CONTROL = 0xFF02
         val SERIAL_TRANSFER_START = 0x81.toUByte()
