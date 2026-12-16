@@ -17,19 +17,29 @@ class CPU(
     private var enableGlobalInterruptPending = false
     private var halted = false
 
-    fun step() {
+    /**
+     * Runs one instruction, interrupt dispatch, or halted cycle, advances the devices behind the
+     * memory bus by the T-cycles it took, and returns them.
+     */
+    fun step(): Int {
+        val tCycles = executeNext()
+        memoryBus.tick(tCycles)
+        return tCycles
+    }
+
+    private fun executeNext(): Int {
         val pending = anyInterruptPending()
         if (globalInterruptEnabled && pending) {
             halted = false
             serviceInterrupt()
-            return
+            return INTERRUPT_DISPATCH_T_CYCLES
         }
 
         if (halted) {
             if (pending) {
                 halted = false
             }
-            return
+            return HALTED_T_CYCLES
         }
 
         var instructionByte = memoryBus.readByte(programCounter.getAndIncrement())
@@ -40,16 +50,19 @@ class CPU(
 
         val instruction = InstructionDecoder.decode(instructionByte, prefixed)
             ?: error("Invalid instruction $instructionByte")
-        execute(instruction)
-
-        if (enableGlobalInterruptPending) {
+        // EI takes effect once the instruction after it completes, unless that instruction is DI.
+        val enableAfterThisInstruction = enableGlobalInterruptPending
+        val tCycles = execute(instruction)
+        if (enableAfterThisInstruction && enableGlobalInterruptPending) {
             globalInterruptEnabled = true
             enableGlobalInterruptPending = false
         }
+        return tCycles
     }
 
-    fun execute(instruction: Instruction) {
-        executeInstruction(instruction)
+    /** Executes [instruction] and returns the T-cycles it took. */
+    fun execute(instruction: Instruction): Int {
+        return executeInstruction(instruction)
     }
 
     private fun updateOperand(
@@ -217,7 +230,7 @@ class CPU(
     private fun serviceInterrupt() {
         val pending = memoryBus.interruptPendingMask
         val highestPriorityInterrupt = pending.countTrailingZeroBits()
-        globalInterruptEnabled = false
+        disableGlobalInterrupts()
         memoryBus.setInterruptFlagBit(highestPriorityInterrupt, false)
         pushProgramCounterToStack()
         programCounter.setTo(
@@ -301,6 +314,10 @@ class CPU(
         programCounter.increaseBy(stepSize)
     }
 
+    override fun enableGlobalInterrupts() {
+        globalInterruptEnabled = true
+    }
+
     override fun scheduleEnableGlobalInterrupt() {
         enableGlobalInterruptPending = true
     }
@@ -315,6 +332,9 @@ class CPU(
     }
 
     companion object {
+
+        private const val INTERRUPT_DISPATCH_T_CYCLES = 20
+        private const val HALTED_T_CYCLES = 4
 
         /**
          * CPU in the DMG post-boot state (boot ROM skipped) on [memoryBus]: execution starts at
@@ -332,5 +352,5 @@ class CPU(
 }
 
 interface ImmutableCPU {
-    fun step()
+    fun step(): Int
 }

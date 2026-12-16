@@ -1241,6 +1241,10 @@ class CPUTest {
         cpu.step()
         assertEquals(0x2.toUShort(), programCounter.get())
 
+        // the instruction after EI runs before interrupts are enabled
+        cpu.step()
+        assertEquals(0x3.toUShort(), programCounter.get())
+
         // PC jumps to V-Blank handler
         cpu.step()
         assertEquals(0x40.toUShort(), programCounter.get())
@@ -1257,6 +1261,9 @@ class CPUTest {
         // V-Blank interrupt (higher priority)
         memoryBus.setInterruptFlagBit(0, true)
         memoryBus.setInterruptEnableBit(0, true)
+        // the instruction after EI runs before interrupts are enabled
+        cpu.step()
+        assertEquals(0x02.toUShort(), programCounter.get())
 
         cpu.step()
 
@@ -1278,9 +1285,96 @@ class CPUTest {
 
         // enable interrupts
         cpu.step()
+        // the instruction after EI runs before interrupts are enabled
+        cpu.step()
+        assertEquals(0x03.toUShort(), programCounter.get())
         // PC jumps to V-Blank handler
         cpu.step()
         assertEquals(0x40.toUShort(), programCounter.get())
+    }
+
+    @Test
+    fun enableInterrupts_pendingInterruptNotTakenBeforeNextInstruction() {
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x00.toUByte() // NOP opcode
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+        cpu.step()
+
+        cpu.step()
+
+        // the NOP after EI ran instead of the V-Blank handler
+        assertEquals(0x02.toUShort(), programCounter.get())
+    }
+
+    @Test
+    fun enableInterrupts_pendingInterruptTakenAfterNextInstruction() {
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x00.toUByte() // NOP opcode
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+        cpu.step()
+        cpu.step()
+
+        cpu.step()
+
+        // PC jumps to V-Blank handler
+        assertEquals(0x40.toUShort(), programCounter.get())
+    }
+
+    @Test
+    fun enableThenDisableInterrupts_takesNoInterrupt() {
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0xF3.toUByte() // DI opcode
+        memory[2] = 0x00.toUByte() // NOP opcode
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+        cpu.step()
+        cpu.step()
+
+        cpu.step()
+
+        // the NOP ran instead of the V-Blank handler
+        assertEquals(0x03.toUShort(), programCounter.get())
+    }
+
+    @Test
+    fun enableInterruptsTwice_enablesAfterTheSecond() {
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0xFB.toUByte() // EI opcode
+        memory[2] = 0x00.toUByte() // NOP opcode
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+        cpu.step()
+        cpu.step()
+
+        cpu.step()
+
+        // PC jumps to V-Blank handler
+        assertEquals(0x40.toUShort(), programCounter.get())
+    }
+
+    @Test
+    fun interruptDispatch_cancelsPendingEnableInterrupts() {
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x00.toUByte() // NOP opcode
+        memory[2] = 0xFB.toUByte() // EI opcode, while interrupts are already enabled
+        memory[0x40] = 0x00.toUByte() // NOP in the V-Blank handler
+        memory[0x41] = 0x00.toUByte() // NOP in the V-Blank handler
+        cpu.step()
+        cpu.step()
+        cpu.step()
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+        memoryBus.setInterruptFlagBit(2, true) // Timer interrupt
+        memoryBus.setInterruptEnableBit(2, true)
+        cpu.step() // dispatch to the V-Blank handler
+        cpu.step() // first NOP of the handler
+
+        cpu.step()
+
+        // the handler keeps running instead of nesting the Timer interrupt
+        assertEquals(0x42.toUShort(), programCounter.get())
     }
 
     @Test

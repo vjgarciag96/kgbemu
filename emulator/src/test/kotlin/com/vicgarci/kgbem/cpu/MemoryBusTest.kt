@@ -85,8 +85,59 @@ class MemoryBusTest {
         }
     }
 
+    @Test
+    fun divWrite_resetsDivThroughTimer() {
+        memoryBus.tick(256)
+
+        memoryBus.writeByte(DIV, 0x55.toUByte())
+
+        assertEquals(0x00.toUByte(), memoryBus.readByte(DIV))
+    }
+
+    @Test
+    fun tacRead_isServedByTimer() {
+        memoryBus.writeByte(TAC, 0x05.toUByte())
+
+        assertEquals(0xFD.toUByte(), memoryBus.readByte(TAC))
+    }
+
+    @Test
+    fun tick_withTimaOverflow_reloadsTimaFromTma() {
+        memoryBus.writeByte(TIMA, 0xFF.toUByte())
+        memoryBus.writeByte(TMA, 0xAB.toUByte())
+        memoryBus.writeByte(TAC, 0x05.toUByte())
+
+        memoryBus.tick(16)
+
+        assertEquals(0xAB.toUByte(), memoryBus.readByte(TIMA))
+    }
+
+    @Test
+    fun tick_withTimaOverflow_setsTimerInterruptFlag() {
+        memoryBus.writeByte(TIMA, 0xFF.toUByte())
+        memoryBus.writeByte(TAC, 0x05.toUByte())
+
+        memoryBus.tick(16)
+
+        assertEquals(0x04.toUByte(), memoryBus.readByte(IF), "IF with only the timer bit (2) set")
+    }
+
+    @Test
+    fun tick_withoutTimaOverflow_leavesInterruptFlagClear() {
+        memoryBus.writeByte(TAC, 0x05.toUByte())
+
+        memoryBus.tick(16)
+
+        assertEquals(0x00.toUByte(), memoryBus.readByte(IF))
+    }
+
     private companion object {
         val SB = 0xFF01.toUShort()
         val SC = 0xFF02.toUShort()
+        val DIV = 0xFF04.toUShort()
+        val TIMA = 0xFF05.toUShort()
+        val TMA = 0xFF06.toUShort()
+        val TAC = 0xFF07.toUShort()
+        val IF = 0xFF0F.toUShort()
     }
 }

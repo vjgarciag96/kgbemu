@@ -36,6 +36,11 @@ internal interface CPUInstructionScope {
     fun writeProgramCounter(address: UShort)
     fun increaseProgramCounter(stepSize: Int)
     fun shouldJump(condition: JumpCondition): Boolean
+
+    /** Enables interrupts immediately (RETI). */
+    fun enableGlobalInterrupts()
+
+    /** Enables interrupts once the next instruction has completed (EI). */
     fun scheduleEnableGlobalInterrupt()
     fun disableGlobalInterrupts()
     fun haltCpu()
