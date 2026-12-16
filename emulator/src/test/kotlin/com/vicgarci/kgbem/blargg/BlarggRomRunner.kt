@@ -49,11 +49,11 @@ class BlarggRomRunner(
             get() = output.contains(PASSED)
     }
 
-    private companion object {
-        // The slowest ROM, 11-op a,(hl), reports after about 7.4 million steps.
+    companion object {
+        /** The slowest individual ROM, 11-op a,(hl), reports after about 7.4 million steps. */
         const val STEP_LIMIT = 20_000_000L
-        const val FAILURE_DETAILS_STEPS = 1_000_000
-        const val PASSED = "Passed"
-        const val FAILED = "Failed"
+        private const val FAILURE_DETAILS_STEPS = 1_000_000
+        private const val PASSED = "Passed"
+        private const val FAILED = "Failed"
     }
 }
