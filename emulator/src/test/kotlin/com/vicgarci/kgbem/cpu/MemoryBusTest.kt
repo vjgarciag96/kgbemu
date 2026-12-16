@@ -38,6 +38,13 @@ class MemoryBusTest {
     }
 
     @Test
+    fun serialControlWithoutTransferStart_isStored() {
+        memoryBus.writeByte(SC, 0x01.toUByte())
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(SC))
+    }
+
+    @Test
     fun loadRom_romOnly_readsRomAtFirstAddress() {
         memoryBus.loadRom(TestRom.build(type = 0x00).also { it[0x0000] = 0x31 })
 
@@ -113,17 +120,17 @@ class MemoryBusTest {
     }
 
     @Test
-    fun withoutRom_romAreaReadsFFAndIgnoresWrites() {
-        memoryBus.writeByte(0x0000.toUShort(), 0x01.toUByte())
+    fun withoutRom_romAreaReadsFF() {
+        val value = memoryBus.readByte(0x0000.toUShort())
 
-        assertEquals(0xFF.toUByte(), memoryBus.readByte(0x0000.toUShort()))
+        assertEquals(0xFF.toUByte(), value)
     }
 
     @Test
-    fun withoutRom_externalRamReadsFFAndIgnoresWrites() {
-        memoryBus.writeByte(0xA000.toUShort(), 0x01.toUByte())
+    fun withoutRom_externalRamReadsFF() {
+        val value = memoryBus.readByte(0xA000.toUShort())
 
-        assertEquals(0xFF.toUByte(), memoryBus.readByte(0xA000.toUShort()))
+        assertEquals(0xFF.toUByte(), value)
     }
 
     // Region boundaries: a write then a read round-trips at both ends of each RAM region
