@@ -1355,6 +1355,29 @@ class CPUTest {
     }
 
     @Test
+    fun interruptDispatch_cancelsPendingEnableInterrupts() {
+        memory[0] = 0xFB.toUByte() // EI opcode
+        memory[1] = 0x00.toUByte() // NOP opcode
+        memory[2] = 0xFB.toUByte() // EI opcode, while interrupts are already enabled
+        memory[0x40] = 0x00.toUByte() // NOP in the V-Blank handler
+        memory[0x41] = 0x00.toUByte() // NOP in the V-Blank handler
+        cpu.step()
+        cpu.step()
+        cpu.step()
+        memoryBus.setInterruptFlagBit(0, true) // V-Blank interrupt
+        memoryBus.setInterruptEnableBit(0, true)
+        memoryBus.setInterruptFlagBit(2, true) // Timer interrupt
+        memoryBus.setInterruptEnableBit(2, true)
+        cpu.step() // dispatch to the V-Blank handler
+        cpu.step() // first NOP of the handler
+
+        cpu.step()
+
+        // the handler keeps running instead of nesting the Timer interrupt
+        assertEquals(0x42.toUShort(), programCounter.get())
+    }
+
+    @Test
     fun reti_enablesInterruptsAndReturns() {
         memory[0] = 0xF3.toUByte() // DI opcode
         memory[1] = 0x00.toUByte() // NOP opcode

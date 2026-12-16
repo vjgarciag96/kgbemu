@@ -233,7 +233,7 @@ class CPU(
     private fun serviceInterrupt() {
         val pending = memoryBus.interruptPendingMask
         val highestPriorityInterrupt = pending.countTrailingZeroBits()
-        globalInterruptEnabled = false
+        disableGlobalInterrupts()
         memoryBus.setInterruptFlagBit(highestPriorityInterrupt, false)
         pushProgramCounterToStack()
         programCounter.setTo(
