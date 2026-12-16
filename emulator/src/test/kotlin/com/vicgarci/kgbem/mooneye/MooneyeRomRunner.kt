@@ -4,7 +4,6 @@ import com.vicgarci.kgbem.cpu.CPU
 import com.vicgarci.kgbem.cpu.MemoryBus
 import com.vicgarci.kgbem.cpu.ProgramCounter
 import com.vicgarci.kgbem.cpu.Registers
-import com.vicgarci.kgbem.cpu.StackPointer
 
 /**
  * Runs one of Mooneye's test ROMs on a post-boot CPU until it executes `LD B,B` (opcode 0x40),
@@ -20,7 +19,7 @@ class MooneyeRomRunner(
         memoryBus.loadRom(rom)
         val registers = Registers.postBoot()
         val programCounter = ProgramCounter.postBoot()
-        val cpu = CPU(registers, programCounter, memoryBus, StackPointer(0xFFFE.toUShort()))
+        val cpu = CPU.postBoot(memoryBus, registers, programCounter)
 
         var steps = 0L
         try {

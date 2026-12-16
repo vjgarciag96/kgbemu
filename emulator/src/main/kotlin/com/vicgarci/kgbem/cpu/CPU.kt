@@ -10,7 +10,7 @@ class CPU(
     private val registers: Registers,
     private val programCounter: ProgramCounter,
     private val memoryBus: CpuBus,
-    private val stackPointer: StackPointer = StackPointer(),
+    private val stackPointer: StackPointer = StackPointer.postBoot(),
 ) : CPUInstructionScope {
 
     private var globalInterruptEnabled = false
@@ -339,13 +339,20 @@ class CPU(
         /**
          * CPU in the DMG post-boot state (boot ROM skipped) on [memoryBus]: execution starts at
          * the cartridge entry point 0x0100 with SP at 0xFFFE and interrupts disabled.
+         *
+         * Callers that need to observe the CPU's registers or program counter pass in the
+         * post-boot instances they hold.
          */
-        fun postBoot(memoryBus: CpuBus): CPU {
+        fun postBoot(
+            memoryBus: CpuBus,
+            registers: Registers = Registers.postBoot(),
+            programCounter: ProgramCounter = ProgramCounter.postBoot(),
+        ): CPU {
             return CPU(
-                registers = Registers.postBoot(),
-                programCounter = ProgramCounter.postBoot(),
+                registers = registers,
+                programCounter = programCounter,
                 memoryBus = memoryBus,
-                stackPointer = StackPointer(0xFFFE.toUShort()),
+                stackPointer = StackPointer.postBoot(),
             )
         }
     }
