@@ -51,6 +51,7 @@ class BlarggRomTest(
             "cpu_instrs/individual/09-op r,r",
             "cpu_instrs/individual/10-bit ops",
             "cpu_instrs/individual/11-op a,(hl)",
+            "instr_timing/instr_timing",
         )
     }
 }
