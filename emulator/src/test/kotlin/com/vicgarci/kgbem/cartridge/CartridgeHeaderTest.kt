@@ -72,10 +72,28 @@ class CartridgeHeaderTest {
     }
 
     @Test
-    fun romSizeCode08_has512Banks() {
-        val header = CartridgeHeader.parse(TestRom.build(romSizeCode = 0x08))
+    fun mbc1RomSizeCode06_has128Banks() {
+        val header = CartridgeHeader.parse(TestRom.build(type = 0x01, romSizeCode = 0x06))
 
-        assertEquals(512, header.romBanks)
+        assertEquals(128, header.romBanks)
+    }
+
+    @Test
+    fun mbc1RomSizeCode07_throwsBecauseMbc1AddressesAtMost2MB() {
+        val rom = TestRom.build(type = 0x01, romSizeCode = 0x07)
+
+        val error = assertFailsWith<IllegalArgumentException> { CartridgeHeader.parse(rom) }
+
+        assertEquals("MBC1 addresses at most 2 MB, header declares ROM size code 0x07", error.message)
+    }
+
+    @Test
+    fun mbc1RomSizeCode08_throws() {
+        val rom = TestRom.build(type = 0x03, romSizeCode = 0x08)
+
+        val error = assertFailsWith<IllegalArgumentException> { CartridgeHeader.parse(rom) }
+
+        assertEquals("MBC1 addresses at most 2 MB, header declares ROM size code 0x08", error.message)
     }
 
     @Test

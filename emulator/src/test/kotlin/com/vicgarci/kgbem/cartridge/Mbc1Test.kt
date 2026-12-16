@@ -219,15 +219,6 @@ class Mbc1Test {
     }
 
     @Test
-    fun bank2Write_onRomLargerThanMbc1Addresses_ignoresThirdBit() {
-        val cartridge = mbc1(romSizeCode = FOUR_MB_ROM)
-
-        cartridge.write(0x4000, 0x04)
-
-        assertEquals(1, cartridge.romBank(0x4000))
-    }
-
-    @Test
     fun bank2Write_zeroAfterOne_clearsUpperRomBankBits() {
         val cartridge = mbc1(romSizeCode = LARGE_ROM)
         cartridge.write(0x4000, 0x01)
@@ -564,8 +555,6 @@ class Mbc1Test {
         const val FOUR_BANKS = 0x01
         /** 2 MB, 128 banks: the largest MBC1 ROM, so every BANK2 bit is significant. */
         const val LARGE_ROM = 0x06
-        /** 4 MB, 256 banks: more than BANK2 and BANK1 can address. */
-        const val FOUR_MB_ROM = 0x07
         const val RAM_8KB = 0x02
         const val RAM_32KB = 0x03
     }

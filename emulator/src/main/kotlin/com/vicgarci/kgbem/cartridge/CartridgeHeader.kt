@@ -39,6 +39,9 @@ data class CartridgeHeader(
             require(romSizeCode <= MAX_ROM_SIZE_CODE) {
                 "Unsupported ROM size code ${romSizeCode.hex()}"
             }
+            require(mapper != Mapper.MBC1 || romSizeCode <= MBC1_MAX_ROM_SIZE_CODE) {
+                "MBC1 addresses at most 2 MB, header declares ROM size code ${romSizeCode.hex()}"
+            }
             val romSize = MIN_ROM_SIZE shl romSizeCode
             require(mapper != Mapper.ROM_ONLY || romSize == MIN_ROM_SIZE) {
                 "ROM-only cartridge must be 32 KB, header declares $romSize"
@@ -69,6 +72,8 @@ data class CartridgeHeader(
         private const val RAM_SIZE = 0x0149
         private const val HEADER_END = 0x0150
         private const val MAX_ROM_SIZE_CODE = 0x08
+        /** 2 MB: the 7 bits of BANK2 and BANK1 address 128 banks. */
+        private const val MBC1_MAX_ROM_SIZE_CODE = 0x06
         private const val MIN_ROM_SIZE = 0x8000
 
         /** Size of one ROM bank, the unit of [romBanks]. */
