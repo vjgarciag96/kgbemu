@@ -23,12 +23,15 @@ class Mbc1 internal constructor(
     private var bank1 = 1
     /** 2-bit register: upper ROM bank bits, or the RAM bank in mode 1. */
     private var bank2 = 0
-    private var mode = 0
+    /**
+     * Mode 1, "advanced banking": BANK2 also selects the bank at 0x0000-0x3FFF and the RAM bank.
+     */
+    private var advancedBanking = false
 
     override fun readRom(address: UShort): UByte {
         val offset = address.toInt()
         val bank = when {
-            offset < ROM_BANK_SIZE -> if (mode == 1) bank2 shl 5 else 0
+            offset < ROM_BANK_SIZE -> if (advancedBanking) bank2 shl 5 else 0
             else -> (bank2 shl 5) or bank1
         }
         return rom[(bank and romBankMask) * ROM_BANK_SIZE + (offset and ROM_OFFSET_MASK)].toUByte()
@@ -37,10 +40,10 @@ class Mbc1 internal constructor(
     override fun writeRom(address: UShort, value: UByte) {
         val register = value.toInt()
         when (address.toInt()) {
-            in 0x0000..0x1FFF -> ramEnabled = register and 0x0F == RAM_ENABLE
-            in 0x2000..0x3FFF -> bank1 = (register and 0x1F).takeIf { it != 0 } ?: 1
-            in 0x4000..0x5FFF -> bank2 = register and 0x03
-            else -> mode = register and 0x01
+            in RAM_ENABLE_REGISTER -> ramEnabled = register and 0x0F == RAM_ENABLE_VALUE
+            in BANK1_REGISTER -> bank1 = (register and 0x1F).takeIf { it != 0 } ?: 1
+            in BANK2_REGISTER -> bank2 = register and 0x03
+            in MODE_REGISTER -> advancedBanking = register and 0x01 == 1
         }
     }
 
@@ -58,7 +61,7 @@ class Mbc1 internal constructor(
         get() = ramEnabled && ram.isNotEmpty()
 
     private fun ramIndex(address: UShort): Int {
-        val bank = if (mode == 1) bank2 and ramBankMask else 0
+        val bank = if (advancedBanking) bank2 and ramBankMask else 0
         return bank * RAM_BANK_SIZE + (address.toInt() and RAM_OFFSET_MASK)
     }
 
@@ -66,6 +69,10 @@ class Mbc1 internal constructor(
         const val ROM_OFFSET_MASK = ROM_BANK_SIZE - 1
         const val RAM_BANK_SIZE = 0x2000
         const val RAM_OFFSET_MASK = 0x1FFF
-        const val RAM_ENABLE = 0x0A
+        const val RAM_ENABLE_VALUE = 0x0A
+        val RAM_ENABLE_REGISTER = 0x0000..0x1FFF
+        val BANK1_REGISTER = 0x2000..0x3FFF
+        val BANK2_REGISTER = 0x4000..0x5FFF
+        val MODE_REGISTER = 0x6000..0x7FFF
     }
 }
