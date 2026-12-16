@@ -242,6 +242,24 @@ class CPUCyclesTest {
     }
 
     @Test
+    fun halt_takes4() {
+        memory[0] = 0x76.toUByte() // HALT
+
+        val cycles = cpu.step()
+
+        assertEquals(4, cycles, "HALT")
+    }
+
+    @Test
+    fun stop_takes4() {
+        memory[0] = 0x10.toUByte() // STOP
+
+        val cycles = cpu.step()
+
+        assertEquals(4, cycles, "STOP")
+    }
+
+    @Test
     fun haltedStep_takes4() {
         memory[0] = 0x76.toUByte() // HALT
         cpu.step()
