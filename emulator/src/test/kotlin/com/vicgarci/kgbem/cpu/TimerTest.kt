@@ -70,12 +70,30 @@ class TimerTest {
     }
 
     @Test
+    fun tima_withTac06_doesNotIncrementBefore64TCycles() {
+        timer.write(TAC, 0x06.toUByte())
+
+        timer.tick(63)
+
+        assertEquals(0x00.toUByte(), timer.read(TIMA))
+    }
+
+    @Test
     fun tima_withTac06_incrementsEvery64TCycles() {
         timer.write(TAC, 0x06.toUByte())
 
         timer.tick(64)
 
         assertEquals(0x01.toUByte(), timer.read(TIMA))
+    }
+
+    @Test
+    fun tima_withTac07_doesNotIncrementBefore256TCycles() {
+        timer.write(TAC, 0x07.toUByte())
+
+        timer.tick(255)
+
+        assertEquals(0x00.toUByte(), timer.read(TIMA))
     }
 
     @Test
