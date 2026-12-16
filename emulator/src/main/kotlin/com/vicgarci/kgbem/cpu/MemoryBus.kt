@@ -11,14 +11,14 @@ class MemoryBus(
 ) : CpuBus {
 
     private var cartridge: Cartridge? = null
-    private val videoRam = Ram(start = 0x8000, size = 0x2000)
-    private val workRam = Ram(start = 0xC000, size = 0x2000)
-    private val objectAttributeMemory = Ram(start = 0xFE00, size = 0xA0)
+    private val videoRam = Ram(VIDEO_RAM)
+    private val workRam = Ram(WORK_RAM)
+    private val objectAttributeMemory = Ram(OBJECT_ATTRIBUTE_MEMORY)
     private val ioRegisters = IoRegisters(
         serialListener = serialListener,
         timer = Timer(requestInterrupt = { setInterruptFlagBit(Timer.INTERRUPT_BIT, true) }),
     )
-    private val highRam = Ram(start = 0xFF80, size = 0x7F)
+    private val highRam = Ram(HIGH_RAM)
     private var interruptEnable: UByte = 0x00.toUByte()
 
     override fun readByte(address: UShort): UByte {
@@ -30,7 +30,7 @@ class MemoryBus(
             in ECHO_RAM -> workRam.read(index - ECHO_OFFSET)
             in OBJECT_ATTRIBUTE_MEMORY -> objectAttributeMemory.read(index)
             in UNUSABLE -> OPEN_BUS
-            in IO_REGISTERS -> ioRegisters.read(index)
+            in IoRegisters.ADDRESSES -> ioRegisters.read(index)
             in HIGH_RAM -> highRam.read(index)
             else -> interruptEnable
         }
@@ -45,7 +45,7 @@ class MemoryBus(
             in ECHO_RAM -> workRam.write(index - ECHO_OFFSET, value)
             in OBJECT_ATTRIBUTE_MEMORY -> objectAttributeMemory.write(index, value)
             in UNUSABLE -> Unit
-            in IO_REGISTERS -> ioRegisters.write(index, value)
+            in IoRegisters.ADDRESSES -> ioRegisters.write(index, value)
             in HIGH_RAM -> highRam.write(index, value)
             else -> interruptEnable = value
         }
@@ -72,7 +72,6 @@ class MemoryBus(
         val ECHO_RAM = 0xE000..0xFDFF
         val OBJECT_ATTRIBUTE_MEMORY = 0xFE00..0xFE9F
         val UNUSABLE = 0xFEA0..0xFEFF
-        val IO_REGISTERS = 0xFF00..0xFF7F
         val HIGH_RAM = 0xFF80..0xFFFE
         const val ECHO_OFFSET = 0x2000
         val OPEN_BUS = 0xFF.toUByte()

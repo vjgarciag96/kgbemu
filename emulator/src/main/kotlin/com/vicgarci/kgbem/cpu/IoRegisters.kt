@@ -10,7 +10,7 @@ internal class IoRegisters(
     private val timer: Timer,
 ) {
 
-    private val registers = Ram(START, size = 0x80)
+    private val registers = Ram(ADDRESSES)
 
     fun read(address: Int): UByte {
         return when (address) {
@@ -46,14 +46,14 @@ internal class IoRegisters(
         registers.write(SERIAL_CONTROL, (value.toInt() and 0x7F).toUByte())
     }
 
-    private companion object {
-        const val START = 0xFF00
-        const val SERIAL_DATA = 0xFF01
-        const val SERIAL_CONTROL = 0xFF02
-        const val LY = 0xFF44
-        const val KEY1 = 0xFF4D
-        val SERIAL_TRANSFER_START = 0x81.toUByte()
-        val LY_FIRST_V_BLANK_LINE = 0x90.toUByte()
-        val UNMAPPED = 0xFF.toUByte()
+    companion object {
+        val ADDRESSES = 0xFF00..0xFF7F
+        private const val SERIAL_DATA = 0xFF01
+        private const val SERIAL_CONTROL = 0xFF02
+        private const val LY = 0xFF44
+        private const val KEY1 = 0xFF4D
+        private val SERIAL_TRANSFER_START = 0x81.toUByte()
+        private val LY_FIRST_V_BLANK_LINE = 0x90.toUByte()
+        private val UNMAPPED = 0xFF.toUByte()
     }
 }
