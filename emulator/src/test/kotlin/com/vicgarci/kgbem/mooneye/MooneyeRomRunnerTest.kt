@@ -20,7 +20,7 @@ class MooneyeRomRunnerTest {
     }
 
     @Test
-    fun run_snapshotsRegistersBeforeExecutingLdBB() {
+    fun run_reportsRegistersWhenLdBBExecutes() {
         val rom = romWithProgram(loadRegisters(3, 5, 8, 13, 21, 34) + LD_B_B)
 
         val result = MooneyeRomRunner().run(rom)
@@ -44,6 +44,15 @@ class MooneyeRomRunnerTest {
         val result = MooneyeRomRunner().run(rom)
 
         assertFalse(result.passed, "run should fail: $result")
+    }
+
+    @Test
+    fun run_haltedBeforeLdBB_doesNotPass() {
+        val rom = romWithProgram(DI + loadRegisters(3, 5, 8, 13, 21, 34) + HALT + LD_B_B)
+
+        val result = MooneyeRomRunner(stepLimit = 1_000).run(rom)
+
+        assertFalse(result.passed, "LD B,B after a HALT that never wakes never runs: $result")
     }
 
     @Test
@@ -94,6 +103,8 @@ class MooneyeRomRunnerTest {
 
     private companion object {
         val LD_B_B = byteArrayOf(0x40)
+        val DI = byteArrayOf(0xF3.toByte())
+        val HALT = byteArrayOf(0x76)
         val JR_TO_SELF = byteArrayOf(0x18, 0xFE.toByte())
     }
 }

@@ -7,9 +7,9 @@ import com.vicgarci.kgbem.cpu.Registers
 import com.vicgarci.kgbem.cpu.StackPointer
 
 /**
- * Runs one of Mooneye's test ROMs on a post-boot CPU until it is about to execute `LD B,B`
- * (opcode 0x40), the suite's "test finished" marker, or [stepLimit] is reached. A ROM passes when
- * B, C, D, E, H and L then hold the Fibonacci numbers 3, 5, 8, 13, 21, 34.
+ * Runs one of Mooneye's test ROMs on a post-boot CPU until it executes `LD B,B` (opcode 0x40),
+ * the suite's "test finished" marker, or [stepLimit] is reached. A ROM passes when B, C, D, E, H
+ * and L then hold the Fibonacci numbers 3, 5, 8, 13, 21, 34.
  */
 class MooneyeRomRunner(
     private val stepLimit: Long = STEP_LIMIT,
@@ -25,12 +25,17 @@ class MooneyeRomRunner(
         var steps = 0L
         try {
             while (steps < stepLimit) {
-                if (memoryBus.readByte(programCounter.get()) == LD_B_B) {
+                val address = programCounter.get()
+                val opcode = memoryBus.readByte(address)
+                cpu.step()
+                steps++
+                // A halted CPU or an interrupt dispatch leaves PC elsewhere: LD B,B did not run.
+                val executedLdBB = opcode == LD_B_B &&
+                    programCounter.get() == (address + 1u).toUShort()
+                if (executedLdBB) {
                     val result = with(registers) { listOf(b, c, d, e, h, l) }
                     return RunResult(result, stepLimitHit = false, steps = steps)
                 }
-                cpu.step()
-                steps++
             }
         } catch (e: IllegalStateException) {
             // The CPU rejects opcodes it cannot decode.
@@ -40,7 +45,7 @@ class MooneyeRomRunner(
     }
 
     /**
-     * @property registers B, C, D, E, H and L when `LD B,B` was reached, else null.
+     * @property registers B, C, D, E, H and L once `LD B,B` executed, else null.
      */
     data class RunResult(
         val registers: List<UByte>?,

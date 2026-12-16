@@ -25,7 +25,7 @@ class MooneyeRomTest(
         assertTrue(
             result.passed,
             "$romPath did not pass: registers B,C,D,E,H,L = " +
-                "${result.registers?.map { "0x%02X".format(it.toInt()) } ?: "LD B,B not reached"} " +
+                "${result.registers?.map { "0x%02X".format(it.toInt()) } ?: "LD B,B not executed"} " +
                 "(expected 3,5,8,13,21,34; 0x42 in every register means the ROM reported a " +
                 "failure), step limit hit: ${result.stepLimitHit}, steps: ${result.steps}, " +
                 "CPU error: ${result.cpuError}",
