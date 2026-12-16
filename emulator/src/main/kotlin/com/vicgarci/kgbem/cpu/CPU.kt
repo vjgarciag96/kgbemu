@@ -3,7 +3,6 @@ package com.vicgarci.kgbem.cpu
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toFlagsRegister
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toUByte
 import com.vicgarci.kgbem.cpu.instruction.CPUInstructionScope
-import com.vicgarci.kgbem.cpu.instruction.tCycles
 import com.vicgarci.kgbem.cpu.instruction.execute as executeInstruction
 import kotlin.toUByte
 
@@ -17,7 +16,6 @@ class CPU(
     private var globalInterruptEnabled = false
     private var enableGlobalInterruptPending = false
     private var halted = false
-    private var branchTaken = false
 
     /**
      * Runs one instruction, interrupt dispatch, or halted cycle, advances the devices behind the
@@ -44,8 +42,6 @@ class CPU(
             return HALTED_T_CYCLES
         }
 
-        branchTaken = false
-
         var instructionByte = memoryBus.readByte(programCounter.getAndIncrement())
         val prefixed = instructionByte == 0xCB.toUByte()
         if (prefixed) {
@@ -56,16 +52,17 @@ class CPU(
             ?: error("Invalid instruction $instructionByte")
         // EI takes effect once the instruction after it completes, unless that instruction is DI.
         val enableAfterThisInstruction = enableGlobalInterruptPending
-        execute(instruction)
+        val tCycles = execute(instruction)
         if (enableAfterThisInstruction && enableGlobalInterruptPending) {
             globalInterruptEnabled = true
             enableGlobalInterruptPending = false
         }
-        return instruction.tCycles(branchTaken)
+        return tCycles
     }
 
-    fun execute(instruction: Instruction) {
-        executeInstruction(instruction)
+    /** Executes [instruction] and returns the T-cycles it took. */
+    fun execute(instruction: Instruction): Int {
+        return executeInstruction(instruction)
     }
 
     private fun updateOperand(
@@ -315,10 +312,6 @@ class CPU(
 
     override fun increaseProgramCounter(stepSize: Int) {
         programCounter.increaseBy(stepSize)
-    }
-
-    override fun onBranchTaken() {
-        branchTaken = true
     }
 
     override fun enableGlobalInterrupts() {
