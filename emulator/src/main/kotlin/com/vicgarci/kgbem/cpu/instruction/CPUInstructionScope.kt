@@ -36,6 +36,9 @@ internal interface CPUInstructionScope {
     fun writeProgramCounter(address: UShort)
     fun increaseProgramCounter(stepSize: Int)
     fun shouldJump(condition: JumpCondition): Boolean
+
+    /** Reports that the conditional branch of the current instruction was taken. */
+    fun onBranchTaken()
     fun scheduleEnableGlobalInterrupt()
     fun disableGlobalInterrupts()
     fun haltCpu()

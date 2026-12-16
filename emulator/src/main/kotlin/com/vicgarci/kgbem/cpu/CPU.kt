@@ -3,6 +3,7 @@ package com.vicgarci.kgbem.cpu
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toFlagsRegister
 import com.vicgarci.kgbem.cpu.FlagsRegister.Companion.toUByte
 import com.vicgarci.kgbem.cpu.instruction.CPUInstructionScope
+import com.vicgarci.kgbem.cpu.instruction.tCycles
 import com.vicgarci.kgbem.cpu.instruction.execute as executeInstruction
 import kotlin.toUByte
 
@@ -16,21 +17,27 @@ class CPU(
     private var globalInterruptEnabled = false
     private var enableGlobalInterruptPending = false
     private var halted = false
+    private var branchTaken = false
 
-    fun step() {
+    /**
+     * Runs one instruction, interrupt dispatch, or halted cycle and returns the T-cycles it took.
+     */
+    fun step(): Int {
         val pending = anyInterruptPending()
         if (globalInterruptEnabled && pending) {
             halted = false
             serviceInterrupt()
-            return
+            return INTERRUPT_DISPATCH_T_CYCLES
         }
 
         if (halted) {
             if (pending) {
                 halted = false
             }
-            return
+            return HALTED_T_CYCLES
         }
+
+        branchTaken = false
 
         var instructionByte = memoryBus.readByte(programCounter.getAndIncrement())
         val prefixed = instructionByte == 0xCB.toUByte()
@@ -46,6 +53,7 @@ class CPU(
             globalInterruptEnabled = true
             enableGlobalInterruptPending = false
         }
+        return instruction.tCycles(branchTaken)
     }
 
     fun execute(instruction: Instruction) {
@@ -301,6 +309,10 @@ class CPU(
         programCounter.increaseBy(stepSize)
     }
 
+    override fun onBranchTaken() {
+        branchTaken = true
+    }
+
     override fun scheduleEnableGlobalInterrupt() {
         enableGlobalInterruptPending = true
     }
@@ -315,6 +327,9 @@ class CPU(
     }
 
     companion object {
+
+        private const val INTERRUPT_DISPATCH_T_CYCLES = 20
+        private const val HALTED_T_CYCLES = 4
 
         /**
          * CPU in the DMG post-boot state (boot ROM skipped) on [memoryBus]: execution starts at
@@ -332,5 +347,5 @@ class CPU(
 }
 
 interface ImmutableCPU {
-    fun step()
+    fun step(): Int
 }

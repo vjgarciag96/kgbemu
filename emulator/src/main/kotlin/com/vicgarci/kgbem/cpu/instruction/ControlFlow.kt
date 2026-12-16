@@ -19,6 +19,7 @@ internal fun CPUInstructionScope.executeControlFlow(instruction: Instruction.Con
 private fun CPUInstructionScope.jump(condition: JumpCondition) {
     val shouldJump = shouldJump(condition)
     if (shouldJump) {
+        onBranchTaken()
         val address = readImmediate16()
         writeProgramCounter(address)
     } else {
@@ -30,6 +31,7 @@ private fun CPUInstructionScope.jump(condition: JumpCondition) {
 private fun CPUInstructionScope.jumpRelative(condition: JumpCondition) {
     val shouldJump = shouldJump(condition)
     if (shouldJump) {
+        onBranchTaken()
         val offset = readImmediate8()
         increaseProgramCounter(stepSize = offset.toByte().toInt())
     } else {
@@ -44,6 +46,7 @@ private fun CPUInstructionScope.jumpHl() {
 
 private fun CPUInstructionScope.call(condition: JumpCondition) {
     if (shouldJump(condition)) {
+        onBranchTaken()
         val address = readImmediate16()
         pushProgramCounterToStack()
         writeProgramCounter(address)
@@ -55,6 +58,7 @@ private fun CPUInstructionScope.call(condition: JumpCondition) {
 
 private fun CPUInstructionScope.ret(condition: JumpCondition) {
     if (shouldJump(condition)) {
+        onBranchTaken()
         returnFromSubroutine()
     }
 }
