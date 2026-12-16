@@ -34,8 +34,23 @@ class RomOnlyTest {
     }
 
     @Test
-    fun readRom_atHeader_readsRomBytes() {
-        assertEquals(0x00.toUByte(), cartridge.readRom(0x0147.toUShort()), "cartridge type byte")
+    fun readRom_insideBank0_readsByteAtThatOffset() {
+        val rom = TestRom.build(type = 0x00).also { it[0x1234] = 0xA5.toByte() }
+        val cartridge = Cartridge.fromRom(rom)
+
+        val value = cartridge.readRom(0x1234.toUShort())
+
+        assertEquals(0xA5.toUByte(), value)
+    }
+
+    @Test
+    fun readRom_insideBank1_readsByteAtThatOffset() {
+        val rom = TestRom.build(type = 0x00).also { it[0x6345] = 0xB6.toByte() }
+        val cartridge = Cartridge.fromRom(rom)
+
+        val value = cartridge.readRom(0x6345.toUShort())
+
+        assertEquals(0xB6.toUByte(), value)
     }
 
     @Test

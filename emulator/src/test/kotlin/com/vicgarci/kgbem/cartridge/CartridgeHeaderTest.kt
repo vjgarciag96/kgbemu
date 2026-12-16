@@ -84,7 +84,10 @@ class CartridgeHeaderTest {
 
         val error = assertFailsWith<IllegalArgumentException> { CartridgeHeader.parse(rom) }
 
-        assertEquals("MBC1 addresses at most 2 MB, header declares ROM size code 0x07", error.message)
+        assertEquals(
+            "MBC1 addresses at most 2 MB, header declares ROM size code 0x07",
+            error.message,
+        )
     }
 
     @Test
@@ -93,7 +96,10 @@ class CartridgeHeaderTest {
 
         val error = assertFailsWith<IllegalArgumentException> { CartridgeHeader.parse(rom) }
 
-        assertEquals("MBC1 addresses at most 2 MB, header declares ROM size code 0x08", error.message)
+        assertEquals(
+            "MBC1 addresses at most 2 MB, header declares ROM size code 0x08",
+            error.message,
+        )
     }
 
     @Test

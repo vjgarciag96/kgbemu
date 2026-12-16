@@ -5,7 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * ROMs come from [TestRom], so every byte of a ROM bank reads as that bank's number.
+ * ROMs come from [TestRom], so every byte of a ROM bank reads as that bank's number unless a test
+ * sets a marker byte.
  */
 class Mbc1Test {
 
@@ -54,6 +55,52 @@ class Mbc1Test {
         val cartridge = mbc1WithRam(ramSizeCode = RAM_32KB)
 
         assertEquals(0xFF, cartridge.ramByte(0xA000))
+    }
+
+    // Offsets inside a bank
+
+    @Test
+    fun fixedArea_readsByteAtItsOffsetInBank0() {
+        val rom = TestRom.build(type = 0x01, romSizeCode = FOUR_BANKS)
+        rom[0x1234] = 0xA5.toByte()
+        val cartridge = Cartridge.fromRom(rom)
+
+        val value = cartridge.romByte(0x1234)
+
+        assertEquals(0xA5, value)
+    }
+
+    @Test
+    fun switchableArea_readsByteAtItsOffsetInSelectedBank() {
+        // 0xA345 is offset 0x2345 of bank 2.
+        val rom = TestRom.build(type = 0x01, romSizeCode = FOUR_BANKS)
+        rom[0xA345] = 0xB6.toByte()
+        val cartridge = Cartridge.fromRom(rom)
+        cartridge.write(0x2000, 0x02)
+
+        val value = cartridge.romByte(0x6345)
+
+        assertEquals(0xB6, value)
+    }
+
+    @Test
+    fun ramBank2_keepsEachOffsetInItsOwnCell() {
+        val cartridge = enabledRamInMode1(ramSizeCode = RAM_32KB)
+        cartridge.write(0x4000, 0x02)
+
+        cartridge.writeRamByte(0xA123, 0x42)
+
+        assertEquals(0x00, cartridge.ramByte(0xA000), "0xA000 of RAM bank 2 should be untouched")
+    }
+
+    @Test
+    fun ramBank2_readsByteWrittenAtSameOffset() {
+        val cartridge = enabledRamInMode1(ramSizeCode = RAM_32KB)
+        cartridge.write(0x4000, 0x02)
+
+        cartridge.writeRamByte(0xA123, 0x42)
+
+        assertEquals(0x42, cartridge.ramByte(0xA123))
     }
 
     // BANK1 (writes to 0x2000-0x3FFF)
@@ -543,6 +590,8 @@ class Mbc1Test {
     }
 
     private fun Cartridge.romBank(address: Int): Int = readRom(address.toUShort()).toInt()
+
+    private fun Cartridge.romByte(address: Int): Int = readRom(address.toUShort()).toInt()
 
     private fun Cartridge.writeRamByte(address: Int, value: Int) {
         writeRam(address.toUShort(), value.toUByte())
