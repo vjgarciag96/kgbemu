@@ -369,22 +369,6 @@ class MemoryBusTest {
     }
 
     @Test
-    fun setInterruptEnableBit_true_setsBitInIe() {
-        memoryBus.setInterruptEnableBit(4, true)
-
-        assertEquals(0x10.toUByte(), memoryBus.readByte(IE))
-    }
-
-    @Test
-    fun setInterruptEnableBit_false_clearsOnlyThatBit() {
-        memoryBus.writeByte(IE, 0x1F.toUByte())
-
-        memoryBus.setInterruptEnableBit(4, false)
-
-        assertEquals(0x0F.toUByte(), memoryBus.readByte(IE))
-    }
-
-    @Test
     fun interruptPendingMask_keepsOnlyFiveInterruptBits() {
         memoryBus.writeByte(IF, 0xFF.toUByte())
         memoryBus.writeByte(IE, 0xFF.toUByte())

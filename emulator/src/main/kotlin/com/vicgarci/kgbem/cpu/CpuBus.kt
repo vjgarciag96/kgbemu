@@ -33,22 +33,14 @@ interface CpuBus {
     }
 
     fun setInterruptFlagBit(bitPosition: Int, value: Boolean) {
-        setBit(INTERRUPT_FLAGS, bitPosition, value)
-    }
-
-    fun setInterruptEnableBit(bitPosition: Int, value: Boolean) {
-        setBit(INTERRUPT_ENABLE, bitPosition, value)
-    }
-
-    private fun setBit(address: UShort, bitPosition: Int, value: Boolean) {
-        val currentValue = readByte(address).toInt()
+        val currentValue = readByte(INTERRUPT_FLAGS).toInt()
         val mask = 1 shl bitPosition
         val newValue = if (value) {
             currentValue or mask
         } else {
             currentValue and mask.inv()
         }
-        writeByte(address, newValue.toUByte())
+        writeByte(INTERRUPT_FLAGS, newValue.toUByte())
     }
 
     private companion object {
