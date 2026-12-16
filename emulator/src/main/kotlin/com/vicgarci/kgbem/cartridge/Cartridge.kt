@@ -29,7 +29,7 @@ sealed interface Cartridge {
             val header = CartridgeHeader.parse(rom)
             return when (header.mapper) {
                 CartridgeHeader.Mapper.ROM_ONLY -> RomOnly(rom)
-                CartridgeHeader.Mapper.MBC1 -> Mbc1(rom, header.ramSize)
+                CartridgeHeader.Mapper.MBC1 -> Mbc1(rom, header.romBanks, header.ramSize)
             }
         }
     }

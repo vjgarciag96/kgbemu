@@ -1,17 +1,20 @@
 package com.vicgarci.kgbem.cartridge
 
+import com.vicgarci.kgbem.cartridge.CartridgeHeader.Companion.ROM_BANK_SIZE
+
 /**
- * A cartridge with an MBC1 memory bank controller (non-multicart wiring) and optional external
- * RAM of [ramSize] bytes, per Pan Docs.
+ * A cartridge with an MBC1 memory bank controller (non-multicart wiring), [romBanks] ROM banks
+ * and optional external RAM of [ramSize] bytes, per Pan Docs.
  *
  * Bank numbers are masked to the ROM's and RAM's bank counts, which are powers of two.
  */
 class Mbc1 internal constructor(
     private val rom: ByteArray,
+    romBanks: Int,
     ramSize: Int,
 ) : Cartridge {
 
-    private val romBankMask = rom.size / ROM_BANK_SIZE - 1
+    private val romBankMask = romBanks - 1
     private val ram = ByteArray(ramSize)
     private val ramBankMask = maxOf(ramSize / RAM_BANK_SIZE, 1) - 1
 
@@ -60,8 +63,7 @@ class Mbc1 internal constructor(
     }
 
     private companion object {
-        const val ROM_BANK_SIZE = 0x4000
-        const val ROM_OFFSET_MASK = 0x3FFF
+        const val ROM_OFFSET_MASK = ROM_BANK_SIZE - 1
         const val RAM_BANK_SIZE = 0x2000
         const val RAM_OFFSET_MASK = 0x1FFF
         const val RAM_ENABLE = 0x0A

@@ -70,6 +70,8 @@ data class CartridgeHeader(
         private const val HEADER_END = 0x0150
         private const val MAX_ROM_SIZE_CODE = 0x08
         private const val MIN_ROM_SIZE = 0x8000
-        private const val ROM_BANK_SIZE = 0x4000
+
+        /** Size of one ROM bank, the unit of [romBanks]. */
+        internal const val ROM_BANK_SIZE = 0x4000
     }
 }
