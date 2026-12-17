@@ -13,11 +13,7 @@ class BlarggRomRunner(
 
     fun run(rom: ByteArray): RunResult {
         val output = StringBuilder()
-        val memory = Array(0x10000) { 0.toUByte() }
-        // No PPU yet: LY always reads the first V-Blank line, so the ROM's waits for V-Blank end
-        // at once instead of timing out.
-        memory[LY] = 0x90.toUByte()
-        val memoryBus = MemoryBus(memory) { byte -> output.append(byte.toInt().toChar()) }
+        val memoryBus = MemoryBus { byte -> output.append(byte.toInt().toChar()) }
         memoryBus.loadRom(rom)
         val cpu = CPU.postBoot(memoryBus)
 
@@ -53,12 +49,11 @@ class BlarggRomRunner(
             get() = output.contains(PASSED)
     }
 
-    private companion object {
-        // The slowest ROM, 11-op a,(hl), reports after about 7.4 million steps.
+    companion object {
+        /** The slowest individual ROM, 11-op a,(hl), reports after about 7.4 million steps. */
         const val STEP_LIMIT = 20_000_000L
-        const val FAILURE_DETAILS_STEPS = 1_000_000
-        const val LY = 0xFF44
-        const val PASSED = "Passed"
-        const val FAILED = "Failed"
+        private const val FAILURE_DETAILS_STEPS = 1_000_000
+        private const val PASSED = "Passed"
+        private const val FAILED = "Failed"
     }
 }

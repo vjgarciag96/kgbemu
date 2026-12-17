@@ -56,4 +56,11 @@ class ProgramCounterTest {
 
         assertEquals(0x0003.toUShort(), current)
     }
+
+    @Test
+    fun postBoot_startsAtCartridgeEntryPoint() {
+        val pc = ProgramCounter.postBoot()
+
+        assertEquals(0x0100.toUShort(), pc.get())
+    }
 }

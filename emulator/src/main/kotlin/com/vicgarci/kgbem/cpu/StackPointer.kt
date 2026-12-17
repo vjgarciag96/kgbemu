@@ -1,7 +1,7 @@
 package com.vicgarci.kgbem.cpu
 
 class StackPointer(
-    private var value: UShort = SKIP_BOOT_ROM,
+    private var value: UShort,
 ) {
 
     /**
@@ -35,8 +35,13 @@ class StackPointer(
         value = address
     }
 
-    private companion object {
-        // Initial value of the stack pointer to skip the boot ROM
-        private val SKIP_BOOT_ROM = 0xFFFE.toUShort()
+    companion object {
+
+        /**
+         * Stack pointer in the DMG post-boot state: at 0xFFFE, the top of high RAM.
+         */
+        fun postBoot(): StackPointer {
+            return StackPointer(0xFFFE.toUShort())
+        }
     }
 }

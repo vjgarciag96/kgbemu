@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class PostBootCPUTest {
 
     private val memory = Array(0x10000) { 0.toUByte() }
-    private val cpu = CPU.postBoot(MemoryBus(memory))
+    private val cpu = CPU.postBoot(FlatBus(memory))
 
     @Test
     fun postBoot_startsAtCartridgeEntryPointWithPostBootStack() {

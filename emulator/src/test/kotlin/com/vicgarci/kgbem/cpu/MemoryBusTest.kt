@@ -1,8 +1,11 @@
 package com.vicgarci.kgbem.cpu
 
+import com.vicgarci.kgbem.cartridge.TestRom
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class MemoryBusTest {
 
@@ -35,36 +38,47 @@ class MemoryBusTest {
     }
 
     @Test
-    fun loadRom_copiesRomFromAddressZero() {
-        memoryBus.loadRom(byteArrayOf(0x31, 0xFE.toByte()))
+    fun serialControlWithoutTransferStart_isStored() {
+        memoryBus.writeByte(SC, 0x01.toUByte())
 
-        assertEquals(
-            listOf(0x31, 0xFE).map { it.toUByte() },
-            listOf(memoryBus.readByte(0x0000.toUShort()), memoryBus.readByte(0x0001.toUShort())),
-        )
+        assertEquals(0x01.toUByte(), memoryBus.readByte(SC))
+    }
+
+    @Test
+    fun loadRom_romOnly_readsRomAtFirstAddress() {
+        memoryBus.loadRom(TestRom.build(type = 0x00).also { it[0x0000] = 0x31 })
+
+        assertEquals(0x31.toUByte(), memoryBus.readByte(0x0000.toUShort()))
+    }
+
+    @Test
+    fun loadRom_romOnly_readsRomAtLastAddress() {
+        memoryBus.loadRom(TestRom.build(type = 0x00).also { it[0x7FFF] = 0xFE.toByte() })
+
+        assertEquals(0xFE.toUByte(), memoryBus.readByte(0x7FFF.toUShort()))
     }
 
     @Test
     fun loadRom_ignoresLaterWritesToRomArea() {
-        memoryBus.loadRom(ByteArray(0x8000) { 0x12 })
+        memoryBus.loadRom(TestRom.build(type = 0x00))
 
-        memoryBus.writeByte(0x2000.toUShort(), 0x01.toUByte())
+        memoryBus.writeByte(0x2000.toUShort(), 0x12.toUByte())
 
-        assertEquals(0x12.toUByte(), memoryBus.readByte(0x2000.toUShort()))
+        assertEquals(0x00.toUByte(), memoryBus.readByte(0x2000.toUShort()))
     }
 
     @Test
     fun loadRom_ignoresWriteToLastRomAddress() {
-        memoryBus.loadRom(ByteArray(0x8000) { 0x12 })
+        memoryBus.loadRom(TestRom.build(type = 0x00))
 
-        memoryBus.writeByte(0x7FFF.toUShort(), 0x01.toUByte())
+        memoryBus.writeByte(0x7FFF.toUShort(), 0x12.toUByte())
 
-        assertEquals(0x12.toUByte(), memoryBus.readByte(0x7FFF.toUShort()))
+        assertEquals(0x01.toUByte(), memoryBus.readByte(0x7FFF.toUShort()))
     }
 
     @Test
     fun loadRom_keepsWritesOutsideRomArea() {
-        memoryBus.loadRom(ByteArray(0x8000))
+        memoryBus.loadRom(TestRom.build(type = 0x00))
 
         memoryBus.writeByte(0x8000.toUShort(), 0x01.toUByte())
 
@@ -72,17 +86,310 @@ class MemoryBusTest {
     }
 
     @Test
-    fun withoutRom_writesToRomAreaAreStored() {
-        memoryBus.writeByte(0x2000.toUShort(), 0x01.toUByte())
-
-        assertEquals(0x01.toUByte(), memoryBus.readByte(0x2000.toUShort()))
+    fun loadRom_withSizeMismatchingHeader_throws() {
+        assertFailsWith<IllegalArgumentException> {
+            memoryBus.loadRom(TestRom.build().copyOf(0x8001))
+        }
     }
 
     @Test
-    fun loadRom_rejectsRomLargerThan32KB() {
-        assertFailsWith<IllegalArgumentException> {
-            memoryBus.loadRom(ByteArray(0x8001))
-        }
+    fun loadRom_withUnsupportedType_throwsNamingTheType() {
+        val rom = TestRom.build().also { it[0x0147] = 0x13 }
+
+        val error = assertFailsWith<IllegalArgumentException> { memoryBus.loadRom(rom) }
+
+        assertEquals("Unsupported cartridge type 0x13", error.message)
+    }
+
+    @Test
+    fun loadRom_secondRom_replacesCartridge() {
+        memoryBus.loadRom(TestRom.build(type = 0x00).also { it[0x0000] = 0x31 })
+
+        memoryBus.loadRom(TestRom.build(type = 0x00).also { it[0x0000] = 0x32 })
+
+        assertEquals(0x32.toUByte(), memoryBus.readByte(0x0000.toUShort()))
+    }
+
+    @Test
+    fun loadRom_mbc1_romAreaWritesSwitchBanks() {
+        memoryBus.loadRom(TestRom.build(type = 0x01, romSizeCode = 0x01))
+
+        memoryBus.writeByte(0x2000.toUShort(), 0x02.toUByte())
+
+        assertEquals(0x02.toUByte(), memoryBus.readByte(0x4000.toUShort()))
+    }
+
+    @Test
+    fun withoutRom_romAreaReadsFF() {
+        val value = memoryBus.readByte(0x0000.toUShort())
+
+        assertEquals(0xFF.toUByte(), value)
+    }
+
+    @Test
+    fun withoutRom_externalRamReadsFF() {
+        val value = memoryBus.readByte(0xA000.toUShort())
+
+        assertEquals(0xFF.toUByte(), value)
+    }
+
+    // Region boundaries: a write then a read round-trips at both ends of each RAM region
+
+    @Test
+    fun videoRam_firstAddress_roundTrips() = assertRoundTrips(0x8000)
+
+    @Test
+    fun videoRam_lastAddress_roundTrips() = assertRoundTrips(0x9FFF)
+
+    @Test
+    fun workRam_firstAddress_roundTrips() = assertRoundTrips(0xC000)
+
+    @Test
+    fun workRam_lastAddress_roundTrips() = assertRoundTrips(0xDFFF)
+
+    @Test
+    fun objectAttributeMemory_firstAddress_roundTrips() = assertRoundTrips(0xFE00)
+
+    @Test
+    fun objectAttributeMemory_lastAddress_roundTrips() = assertRoundTrips(0xFE9F)
+
+    @Test
+    fun highRam_firstAddress_roundTrips() = assertRoundTrips(0xFF80)
+
+    @Test
+    fun highRam_lastAddress_roundTrips() = assertRoundTrips(0xFFFE)
+
+    @Test
+    fun interruptEnable_roundTrips() = assertRoundTrips(0xFFFF)
+
+    @Test
+    fun firstIoRegister_roundTrips() = assertRoundTrips(0xFF00)
+
+    @Test
+    fun plainIoRegister_lcdControl_roundTrips() = assertRoundTrips(0xFF40)
+
+    @Test
+    fun lastIoRegister_roundTrips() = assertRoundTrips(0xFF7F)
+
+    @Test
+    fun interruptFlags_isStoredAsWritten() = assertRoundTrips(0xFF0F)
+
+    @Test
+    fun regionBoundaries_areSeparateCells() {
+        memoryBus.writeByte(0x8000.toUShort(), 0x01.toUByte())
+        memoryBus.writeByte(0x9FFF.toUShort(), 0x02.toUByte())
+        memoryBus.writeByte(0xC000.toUShort(), 0x03.toUByte())
+        memoryBus.writeByte(0xDFFF.toUShort(), 0x04.toUByte())
+        memoryBus.writeByte(0xFE00.toUShort(), 0x05.toUByte())
+        memoryBus.writeByte(0xFE9F.toUShort(), 0x06.toUByte())
+        memoryBus.writeByte(0xFF00.toUShort(), 0x07.toUByte())
+        memoryBus.writeByte(0xFF7F.toUShort(), 0x08.toUByte())
+        memoryBus.writeByte(0xFF80.toUShort(), 0x09.toUByte())
+        memoryBus.writeByte(0xFFFE.toUShort(), 0x0A.toUByte())
+        memoryBus.writeByte(0xFFFF.toUShort(), 0x0B.toUByte())
+
+        val values = listOf(
+            memoryBus.readByte(0x8000.toUShort()),
+            memoryBus.readByte(0x9FFF.toUShort()),
+            memoryBus.readByte(0xC000.toUShort()),
+            memoryBus.readByte(0xDFFF.toUShort()),
+            memoryBus.readByte(0xFE00.toUShort()),
+            memoryBus.readByte(0xFE9F.toUShort()),
+            memoryBus.readByte(0xFF00.toUShort()),
+            memoryBus.readByte(0xFF7F.toUShort()),
+            memoryBus.readByte(0xFF80.toUShort()),
+            memoryBus.readByte(0xFFFE.toUShort()),
+            memoryBus.readByte(0xFFFF.toUShort()),
+        )
+
+        assertEquals(
+            listOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B).map { it.toUByte() },
+            values,
+        )
+    }
+
+    // Echo RAM
+
+    @Test
+    fun echoRam_firstAddress_writeReachesWorkRam() {
+        memoryBus.writeByte(0xE000.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x42.toUByte(), memoryBus.readByte(0xC000.toUShort()))
+    }
+
+    @Test
+    fun echoRam_firstAddress_readsWorkRam() {
+        memoryBus.writeByte(0xC000.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x42.toUByte(), memoryBus.readByte(0xE000.toUShort()))
+    }
+
+    @Test
+    fun echoRam_lastAddress_writeReachesWorkRam() {
+        memoryBus.writeByte(0xFDFF.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x42.toUByte(), memoryBus.readByte(0xDDFF.toUShort()))
+    }
+
+    @Test
+    fun echoRam_lastAddress_readsWorkRam() {
+        memoryBus.writeByte(0xDDFF.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x42.toUByte(), memoryBus.readByte(0xFDFF.toUShort()))
+    }
+
+    @Test
+    fun objectAttributeMemory_justAfterEchoRam_isNotEcho() {
+        memoryBus.writeByte(0xFE00.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x00.toUByte(), memoryBus.readByte(0xDE00.toUShort()))
+    }
+
+    // Unusable area
+
+    @Test
+    fun unusable_firstAddress_readsFFAfterWrite() {
+        memoryBus.writeByte(0xFEA0.toUShort(), 0x42.toUByte())
+
+        assertEquals(0xFF.toUByte(), memoryBus.readByte(0xFEA0.toUShort()))
+    }
+
+    @Test
+    fun unusable_lastAddress_readsFFAfterWrite() {
+        memoryBus.writeByte(0xFEFF.toUShort(), 0x42.toUByte())
+
+        assertEquals(0xFF.toUByte(), memoryBus.readByte(0xFEFF.toUShort()))
+    }
+
+    @Test
+    fun unusable_writes_reachNoOtherRegister() {
+        memoryBus.writeByte(IE, 0x11.toUByte())
+
+        memoryBus.writeByte(0xFEA0.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x11.toUByte(), memoryBus.readByte(IE))
+    }
+
+    // LY stub
+
+    @Test
+    fun ly_readsFirstVBlankLine() {
+        assertEquals(0x90.toUByte(), memoryBus.readByte(LY))
+    }
+
+    @Test
+    fun ly_ignoresWrites() {
+        memoryBus.writeByte(LY, 0x00.toUByte())
+
+        assertEquals(0x90.toUByte(), memoryBus.readByte(LY))
+    }
+
+    @Test
+    fun lyc_nextToLy_roundTrips() = assertRoundTrips(0xFF45)
+
+    @Test
+    fun register_justBeforeLy_roundTrips() = assertRoundTrips(0xFF43)
+
+    // KEY1 (CGB only)
+
+    @Test
+    fun key1_readsFFAfterWrite() {
+        memoryBus.writeByte(KEY1, 0x01.toUByte())
+
+        assertEquals(0xFF.toUByte(), memoryBus.readByte(KEY1))
+    }
+
+    @Test
+    fun register_justBeforeKey1_roundTrips() = assertRoundTrips(0xFF4C)
+
+    @Test
+    fun register_justAfterKey1_roundTrips() = assertRoundTrips(0xFF4E)
+
+    // Cartridge routing
+
+    @Test
+    fun lastRomAddress_readsCartridge() {
+        memoryBus.loadRom(TestRom.build(type = 0x01))
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(0x7FFF.toUShort()))
+    }
+
+    @Test
+    fun externalRam_firstAddress_whileDisabled_readsFF() {
+        memoryBus.loadRom(TestRom.build(type = 0x03, ramSizeCode = 0x02))
+        memoryBus.writeByte(0xA000.toUShort(), 0x42.toUByte())
+
+        assertEquals(0xFF.toUByte(), memoryBus.readByte(0xA000.toUShort()))
+    }
+
+    @Test
+    fun externalRam_firstAddress_afterEnable_reachesCartridgeRam() {
+        memoryBus.loadRom(TestRom.build(type = 0x03, ramSizeCode = 0x02))
+        memoryBus.writeByte(0x0000.toUShort(), 0x0A.toUByte())
+
+        memoryBus.writeByte(0xA000.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x42.toUByte(), memoryBus.readByte(0xA000.toUShort()))
+    }
+
+    @Test
+    fun externalRam_lastAddress_whileDisabled_readsFF() {
+        memoryBus.loadRom(TestRom.build(type = 0x03, ramSizeCode = 0x02))
+        memoryBus.writeByte(0xBFFF.toUShort(), 0x42.toUByte())
+
+        assertEquals(0xFF.toUByte(), memoryBus.readByte(0xBFFF.toUShort()))
+    }
+
+    @Test
+    fun externalRam_lastAddress_afterEnable_reachesCartridgeRam() {
+        memoryBus.loadRom(TestRom.build(type = 0x03, ramSizeCode = 0x02))
+        memoryBus.writeByte(0x0000.toUShort(), 0x0A.toUByte())
+
+        memoryBus.writeByte(0xBFFF.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x42.toUByte(), memoryBus.readByte(0xBFFF.toUShort()))
+    }
+
+    // Interrupt registers
+
+    @Test
+    fun setInterruptFlagBit_true_setsBitInIf() {
+        memoryBus.setInterruptFlagBit(3, true)
+
+        assertEquals(0x08.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun setInterruptFlagBit_false_clearsOnlyThatBit() {
+        memoryBus.writeByte(IF, 0x1F.toUByte())
+
+        memoryBus.setInterruptFlagBit(3, false)
+
+        assertEquals(0x17.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun interruptPendingMask_keepsOnlyFiveInterruptBits() {
+        memoryBus.writeByte(IF, 0xFF.toUByte())
+        memoryBus.writeByte(IE, 0xFF.toUByte())
+
+        assertEquals(0x1F.toUByte(), memoryBus.interruptPendingMask)
+    }
+
+    @Test
+    fun anyInterruptPending_withRequestedAndEnabledInterrupt_isTrue() {
+        memoryBus.setInterruptFlagBit(0, true)
+        memoryBus.setInterruptEnableBit(0, true)
+
+        assertTrue(memoryBus.anyInterruptPending())
+    }
+
+    @Test
+    fun anyInterruptPending_withRequestedButDisabledInterrupt_isFalse() {
+        memoryBus.setInterruptFlagBit(0, true)
+        memoryBus.setInterruptEnableBit(1, true)
+
+        assertFalse(memoryBus.anyInterruptPending())
     }
 
     @Test
@@ -131,6 +438,16 @@ class MemoryBusTest {
         assertEquals(0x00.toUByte(), memoryBus.readByte(IF))
     }
 
+    private fun assertRoundTrips(address: Int) {
+        memoryBus.writeByte(address.toUShort(), 0x42.toUByte())
+
+        assertEquals(
+            0x42.toUByte(),
+            memoryBus.readByte(address.toUShort()),
+            "0x%04X should read back what was written".format(address),
+        )
+    }
+
     private companion object {
         val SB = 0xFF01.toUShort()
         val SC = 0xFF02.toUShort()
@@ -139,5 +456,8 @@ class MemoryBusTest {
         val TMA = 0xFF06.toUShort()
         val TAC = 0xFF07.toUShort()
         val IF = 0xFF0F.toUShort()
+        val LY = 0xFF44.toUShort()
+        val KEY1 = 0xFF4D.toUShort()
+        val IE = 0xFFFF.toUShort()
     }
 }
