@@ -13,7 +13,7 @@ class BlarggRomRunner(
 
     fun run(rom: ByteArray): RunResult {
         val output = StringBuilder()
-        val memoryBus = MemoryBus { byte -> output.append(byte.toInt().toChar()) }
+        val memoryBus = MemoryBus(serialListener = { byte -> output.append(byte.toInt().toChar()) })
         memoryBus.loadRom(rom)
         val cpu = CPU.postBoot(memoryBus)
 
