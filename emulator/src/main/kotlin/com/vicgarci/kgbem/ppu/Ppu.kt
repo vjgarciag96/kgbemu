@@ -30,6 +30,9 @@ class Ppu(
     private var mode = MODE_HBLANK
     private var lyEqualsLyc = false
 
+    /** The OR of the enabled STAT interrupt sources at the last evaluation. */
+    private var statLine = false
+
     private val lcdOn: Boolean
         get() = lcdc and LCDC_LCD_ENABLE != 0
 
@@ -72,7 +75,7 @@ class Ppu(
         val byte = value.toInt()
         when (address) {
             LCDC -> writeLcdc(byte)
-            STAT -> statSelects = byte and STAT_SELECTS
+            STAT -> writeStat(byte)
             SCY -> scy = byte
             SCX -> scx = byte
             LY -> Unit
@@ -103,8 +106,9 @@ class Ppu(
         when (mode) {
             MODE_OAM_SCAN -> mode = MODE_DRAWING
             MODE_DRAWING -> mode = MODE_HBLANK
-            else -> startNextLine()
+            else -> return startNextLine()
         }
+        updateStatLine()
     }
 
     private fun startNextLine() {
@@ -122,6 +126,9 @@ class Ppu(
             ly < V_BLANK_FIRST_LINE -> mode = MODE_OAM_SCAN
         }
         compareLyc()
+        // Mode and LY change at the same dot, so they are evaluated together and a source handing
+        // over to another leaves no low gap.
+        updateStatLine(vBlankStart = ly == V_BLANK_FIRST_LINE)
     }
 
     private fun writeLcdc(value: Int) {
@@ -132,22 +139,48 @@ class Ppu(
                 ly = 0
                 dot = 0
                 mode = MODE_HBLANK
+                statLine = false
             }
             // Turning off already reset LY and the dot, so the frame restarts at line 0, dot 0.
             !wasOn && lcdOn -> {
                 mode = MODE_OAM_SCAN
                 compareLyc()
+                updateStatLine()
             }
         }
     }
 
     private fun writeLyc(value: Int) {
         lyc = value
-        if (lcdOn) compareLyc()
+        if (lcdOn) {
+            compareLyc()
+            updateStatLine()
+        }
+    }
+
+    private fun writeStat(value: Int) {
+        statSelects = value and STAT_SELECTS
+        if (lcdOn) updateStatLine()
     }
 
     private fun compareLyc() {
         lyEqualsLyc = ly == lyc
+    }
+
+    /**
+     * Re-evaluates the STAT line and requests the STAT interrupt on its rising edge only.
+     *
+     * [vBlankStart] adds the DMG quirk where the mode 2 select also fires at the start of line
+     * 144. It is a pulse: it can raise the interrupt but does not hold the line high.
+     */
+    private fun updateStatLine(vBlankStart: Boolean = false) {
+        val line = (mode == MODE_HBLANK && statSelects and STAT_SELECT_HBLANK != 0) ||
+            (mode == MODE_V_BLANK && statSelects and STAT_SELECT_V_BLANK != 0) ||
+            (mode == MODE_OAM_SCAN && statSelects and STAT_SELECT_OAM_SCAN != 0) ||
+            (lyEqualsLyc && statSelects and STAT_SELECT_LYC != 0)
+        val vBlankPulse = vBlankStart && statSelects and STAT_SELECT_OAM_SCAN != 0
+        if ((line || vBlankPulse) && !statLine) requestStatInterrupt()
+        statLine = line
     }
 
     companion object {
@@ -185,6 +218,10 @@ class Ppu(
         private const val STAT_UNUSED_BIT = 0x80
         private const val STAT_SELECTS = 0x78
         private const val STAT_LYC_FLAG = 0x04
+        private const val STAT_SELECT_HBLANK = 0x08
+        private const val STAT_SELECT_V_BLANK = 0x10
+        private const val STAT_SELECT_OAM_SCAN = 0x20
+        private const val STAT_SELECT_LYC = 0x40
 
         private const val MODE_HBLANK = 0
         private const val MODE_V_BLANK = 1
