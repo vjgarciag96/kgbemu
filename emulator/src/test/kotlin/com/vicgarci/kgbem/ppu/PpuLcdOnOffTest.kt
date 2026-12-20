@@ -83,6 +83,20 @@ class PpuLcdOnOffTest {
     }
 
     @Test
+    fun lcdOff_fromFrameListener_leavesLyAtZeroForTheRestOfTheTick() {
+        lateinit var turnedOffByListener: Ppu
+        turnedOffByListener = Ppu.postBoot(
+            requestVBlankInterrupt = {},
+            requestStatInterrupt = {},
+            frameListener = { turnedOffByListener.write(LCDC, LCD_OFF.toUByte()) },
+        )
+
+        turnedOffByListener.tick(144 * 456 + 1000)
+
+        assertEquals(0, turnedOffByListener.read(LY).toInt())
+    }
+
+    @Test
     fun lcdOn_recomparesLyEqualsLycFlag() {
         write(LYC, 7)
         ppu.tick(7 * 456)

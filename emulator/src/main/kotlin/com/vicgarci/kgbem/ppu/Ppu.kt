@@ -51,6 +51,8 @@ class Ppu(
             remaining -= untilEvent
             dot += untilEvent
             applyEvent()
+            // The frame listener may have turned the LCD off.
+            if (!lcdOn) return
         }
     }
 
@@ -122,7 +124,6 @@ class Ppu(
             ly == V_BLANK_FIRST_LINE -> {
                 mode = MODE_V_BLANK
                 requestVBlankInterrupt()
-                frameListener?.onFrame(Frame(framebuffer.copyOf()))
             }
             ly == LINES_PER_FRAME -> {
                 ly = 0
@@ -134,6 +135,8 @@ class Ppu(
         // Mode and LY change at the same dot, so they are evaluated together and a source handing
         // over to another leaves no low gap.
         updateStatLine(vBlankStart = ly == V_BLANK_FIRST_LINE)
+        // Last, so that a listener writing registers sees this line fully started.
+        if (ly == V_BLANK_FIRST_LINE) frameListener?.onFrame(Frame(framebuffer.copyOf()))
     }
 
     /**

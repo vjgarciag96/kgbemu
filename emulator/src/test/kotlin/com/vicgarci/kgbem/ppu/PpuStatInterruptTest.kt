@@ -299,6 +299,24 @@ class PpuStatInterruptTest {
     }
 
     @Test
+    fun lcdOff_fromFrameListener_doesNotRequest() {
+        var requests = 0
+        lateinit var turnedOffByListener: Ppu
+        turnedOffByListener = Ppu.postBoot(
+            requestVBlankInterrupt = {},
+            requestStatInterrupt = { requests++ },
+            frameListener = { turnedOffByListener.write(LCDC, LCD_OFF.toUByte()) },
+        )
+        turnedOffByListener.write(LYC, 0x00.toUByte())
+        turnedOffByListener.tick(456)
+        turnedOffByListener.write(STAT, SELECT_LYC.toUByte())
+
+        turnedOffByListener.tick(144 * 456)
+
+        assertEquals(0, requests, "STAT requests with LYC = 0 selected, after the listener turned the LCD off at line 144")
+    }
+
+    @Test
     fun lcdOn_withLyEqualsLycAndLycSelect_requests() {
         ppu.tick(7 * 456 + 100)
         write(LCDC, LCD_OFF)
