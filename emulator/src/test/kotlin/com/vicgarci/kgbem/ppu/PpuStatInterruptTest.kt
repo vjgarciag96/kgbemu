@@ -126,6 +126,29 @@ class PpuStatInterruptTest {
     }
 
     @Test
+    fun lycSelect_atStartOfLine144_doesNotRequestThroughVBlankQuirk() {
+        ppu.write(LYC, 10)
+        ppu.write(STAT, SELECT_LYC)
+        ppu.tick(V_BLANK_START - 1)
+        statRequests = 0
+
+        ppu.tick(1)
+
+        assertEquals(0, statRequests)
+    }
+
+    @Test
+    fun hBlankSelect_atStartOfLine144_doesNotRequestThroughVBlankQuirk() {
+        ppu.write(STAT, SELECT_H_BLANK)
+        ppu.tick(V_BLANK_START - 1)
+        statRequests = 0
+
+        ppu.tick(1)
+
+        assertEquals(0, statRequests)
+    }
+
+    @Test
     fun oamScanSelect_throughRestOfVBlank_doesNotRequest() {
         ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_OAM_SCAN)
