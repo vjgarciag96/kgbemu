@@ -54,7 +54,6 @@ class Ppu(
         }
     }
 
-    /** LCD registers in [ADDRESSES]; 0xFF46 (DMA) is not served here. */
     fun read(address: Int): UByte {
         val value = when (address) {
             LCDC -> lcdc
@@ -221,7 +220,8 @@ class Ppu(
     }
 
     companion object {
-        val ADDRESSES: IntRange = 0xFF40..0xFF4B
+        /** The LCD registers, 0xFF40-0xFF4B without DMA (0xFF46), which is not the PPU's. */
+        val ADDRESSES: Set<Int> = ((0xFF40..0xFF45) + (0xFF47..0xFF4B)).toSet()
         val VRAM_ADDRESSES: IntRange = 0x8000..0x9FFF
 
         /** The state the DMG boot ROM leaves: LCDC 0x91, BGP 0xFC, LCD on at line 0, dot 0, mode 2. */

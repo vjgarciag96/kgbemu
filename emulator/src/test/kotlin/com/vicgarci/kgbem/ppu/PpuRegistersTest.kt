@@ -10,6 +10,13 @@ class PpuRegistersTest {
     private val ppu = Ppu.postBoot(requestVBlankInterrupt = {}, requestStatInterrupt = {})
 
     @Test
+    fun addresses_skipDmaBetweenLycAndBgp() {
+        val served = listOf(0xFF45, 0xFF46, 0xFF47).map { it in Ppu.ADDRESSES }
+
+        assertEquals(listOf(true, false, true), served, "whether LYC, DMA and BGP are PPU addresses")
+    }
+
+    @Test
     fun lcdc_postBoot_is91() {
         assertEquals(0x91, read(LCDC))
     }
