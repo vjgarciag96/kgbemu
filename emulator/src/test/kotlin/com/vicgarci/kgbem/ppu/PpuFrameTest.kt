@@ -40,7 +40,7 @@ class PpuFrameTest {
 
     @Test
     fun deliveredFrame_doesNotChangeWhenLaterFramesAreDrawn() {
-        write(BGP, 0x4E)
+        ppu.write(BGP, 0x4E)
         ppu.writeSolidTile(0x8000, 3)
         ppu.tick(144 * 456)
         ppu.writeSolidTile(0x8000, 1)
@@ -56,7 +56,7 @@ class PpuFrameTest {
 
     @Test
     fun frames_whileLcdOff_areNotDelivered() {
-        write(LCDC, 0x11)
+        ppu.write(LCDC, LCD_OFF)
 
         ppu.tick(2 * 70_224)
 
@@ -66,8 +66,8 @@ class PpuFrameTest {
     @Test
     fun frameCutShortByLcdOff_isNotDeliveredBeforeAFullFrameAfterLcdOn() {
         ppu.tick(80 * 456)
-        write(LCDC, 0x11)
-        write(LCDC, 0x91)
+        ppu.write(LCDC, LCD_OFF)
+        ppu.write(LCDC, LCD_ON)
 
         ppu.tick(144 * 456 - 1)
 
@@ -77,8 +77,8 @@ class PpuFrameTest {
     @Test
     fun frameAfterLcdOn_isDeliveredAtLine144() {
         ppu.tick(80 * 456)
-        write(LCDC, 0x11)
-        write(LCDC, 0x91)
+        ppu.write(LCDC, LCD_OFF)
+        ppu.write(LCDC, LCD_ON)
 
         ppu.tick(144 * 456)
 
@@ -87,7 +87,7 @@ class PpuFrameTest {
 
     @Test
     fun shadeAt_isRowMajor() {
-        write(BGP, 0x4E)
+        ppu.write(BGP, 0x4E)
         ppu.writeTile(0x8010, TILE_B)
         ppu.writeTile(0x8020, TILE_C)
         ppu.writeTileMapEntry(0x9800, 0x01)
@@ -97,12 +97,5 @@ class PpuFrameTest {
         val shades = listOf(frames.single().shadeAt(159, 0), frames.single().shadeAt(0, 1))
 
         assertEquals(listOf(0, 1), shades, "pixel (159, 0) is colour 2 of tile 0x02, (0, 1) colour 3 of tile 0x01")
-    }
-
-    private fun write(address: Int, value: Int) = ppu.write(address, value.toUByte())
-
-    private companion object {
-        const val LCDC = 0xFF40
-        const val BGP = 0xFF47
     }
 }

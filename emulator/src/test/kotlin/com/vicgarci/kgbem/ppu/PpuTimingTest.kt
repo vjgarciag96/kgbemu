@@ -15,14 +15,14 @@ class PpuTimingTest {
     fun ly_after456Dots_isOne() {
         ppu.tick(456)
 
-        assertEquals(1, ly())
+        assertEquals(1, ppu.readRegister(LY))
     }
 
     @Test
     fun ly_after455Dots_isStillZero() {
         ppu.tick(455)
 
-        assertEquals(0, ly())
+        assertEquals(0, ppu.readRegister(LY))
     }
 
     @Test
@@ -32,82 +32,82 @@ class PpuTimingTest {
 
         ppu.tick(1)
 
-        assertEquals(1, ly())
+        assertEquals(1, ppu.readRegister(LY))
     }
 
     @Test
     fun mode_atDot0_isOamScan() {
-        assertEquals(2, mode())
+        assertEquals(2, ppu.mode())
     }
 
     @Test
     fun mode_atDot79_isOamScan() {
         ppu.tick(79)
 
-        assertEquals(2, mode())
+        assertEquals(2, ppu.mode())
     }
 
     @Test
     fun mode_atDot80_isDrawing() {
         ppu.tick(80)
 
-        assertEquals(3, mode())
+        assertEquals(3, ppu.mode())
     }
 
     @Test
     fun mode_atDot251_isDrawing() {
         ppu.tick(251)
 
-        assertEquals(3, mode())
+        assertEquals(3, ppu.mode())
     }
 
     @Test
     fun mode_atDot252_isHBlank() {
         ppu.tick(252)
 
-        assertEquals(0, mode())
+        assertEquals(0, ppu.mode())
     }
 
     @Test
     fun mode_atDot455_isHBlank() {
         ppu.tick(455)
 
-        assertEquals(0, mode())
+        assertEquals(0, ppu.mode())
     }
 
     @Test
     fun mode_atStartOfNextLine_isOamScan() {
         ppu.tick(456)
 
-        assertEquals(2, mode())
+        assertEquals(2, ppu.mode())
     }
 
     @Test
     fun mode_onLine143Drawing_isDrawing() {
         ppu.tick(143 * 456 + 80)
 
-        assertEquals(3, mode())
+        assertEquals(3, ppu.mode())
     }
 
     @Test
     fun mode_atStartOfLine144_isVBlank() {
         ppu.tick(144 * 456)
 
-        assertEquals(1, mode())
+        assertEquals(1, ppu.mode())
     }
 
     @Test
     fun mode_atEndOfLine153_isVBlank() {
         ppu.tick(153 * 456 + 455)
 
-        assertEquals(1, mode())
+        assertEquals(1, ppu.mode())
     }
 
     @Test
     fun ly_atEndOfLine153_is153() {
         ppu.tick(153 * 456 + 455)
 
-        assertEquals(153, ly())
+        assertEquals(153, ppu.readRegister(LY))
     }
 
     @Test
@@ -116,7 +116,7 @@ class PpuTimingTest {
 
         ppu.tick(456)
 
-        assertEquals(0, ly())
+        assertEquals(0, ppu.readRegister(LY))
     }
 
     @Test
@@ -125,7 +125,7 @@ class PpuTimingTest {
 
         ppu.tick(456)
 
-        assertEquals(2, mode())
+        assertEquals(2, ppu.mode())
     }
 
     @Test
@@ -141,7 +141,7 @@ class PpuTimingTest {
 
         ppu.tick(70_224)
 
-        assertEquals(5, ly())
+        assertEquals(5, ppu.readRegister(LY))
     }
 
     @Test
@@ -150,10 +150,6 @@ class PpuTimingTest {
 
         ppu.tick(70_224)
 
-        assertEquals(3, mode())
+        assertEquals(3, ppu.mode())
     }
-
-    private fun ly(): Int = ppu.read(0xFF44).toInt()
-
-    private fun mode(): Int = ppu.read(0xFF41).toInt() and 0x03
 }

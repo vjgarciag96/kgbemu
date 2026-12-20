@@ -69,12 +69,4 @@ object VramFixtures {
     fun Ppu.writeTileMapEntry(address: Int, tileIndex: Int) {
         writeVram(address, tileIndex.toUByte())
     }
-
-    /** The shades of [count] pixels of line [y], starting at [x]. */
-    fun Frame.line(y: Int, x: Int = 0, count: Int = 8): List<Int> = List(count) { shadeAt(x + it, y) }
-
-    /** Every shade that appears anywhere in the frame. */
-    fun Frame.distinctShades(): Set<Int> {
-        return (0 until Frame.HEIGHT).flatMap { y -> (0 until Frame.WIDTH).map { x -> shadeAt(x, y) } }.toSet()
-    }
 }

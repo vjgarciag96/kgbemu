@@ -4,8 +4,6 @@ import com.vicgarci.kgbem.ppu.VramFixtures.BGP_NO_FIXED_POINT
 import com.vicgarci.kgbem.ppu.VramFixtures.TILE_A
 import com.vicgarci.kgbem.ppu.VramFixtures.TILE_B
 import com.vicgarci.kgbem.ppu.VramFixtures.TILE_C
-import com.vicgarci.kgbem.ppu.VramFixtures.distinctShades
-import com.vicgarci.kgbem.ppu.VramFixtures.line
 import com.vicgarci.kgbem.ppu.VramFixtures.writeSolidTile
 import com.vicgarci.kgbem.ppu.VramFixtures.writeTile
 import com.vicgarci.kgbem.ppu.VramFixtures.writeTileMapEntry
@@ -23,7 +21,7 @@ class PpuBackgroundTest {
         requestVBlankInterrupt = {},
         requestStatInterrupt = {},
         frameListener = { frames += it },
-    ).apply { write(BGP, BGP_NO_FIXED_POINT.toUByte()) }
+    ).apply { write(BGP, BGP_NO_FIXED_POINT) }
 
     @Test
     fun unsignedTileData_readsTilesFrom8000() {
@@ -44,7 +42,7 @@ class PpuBackgroundTest {
 
     @Test
     fun signedTileData_readsIndex00From9000AndIndex80From8800() {
-        write(LCDC, 0x81)
+        ppu.write(LCDC, 0x81)
         ppu.writeTile(0x9000, TILE_A)
         ppu.writeTile(0x8000, TILE_B)
         ppu.writeTile(0x8800, TILE_C)
@@ -74,7 +72,7 @@ class PpuBackgroundTest {
 
     @Test
     fun tileMapSelectSet_readsMapAt9C00() {
-        write(LCDC, 0x99)
+        ppu.write(LCDC, 0x99)
         ppu.writeTile(0x8010, TILE_A)
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9800, 0x01)
@@ -87,7 +85,7 @@ class PpuBackgroundTest {
 
     @Test
     fun scx_scrollsByPixelsWithinATile() {
-        write(SCX, 0x05)
+        ppu.write(SCX, 0x05)
         ppu.writeTile(0x8010, TILE_A)
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9800, 0x01)
@@ -104,7 +102,7 @@ class PpuBackgroundTest {
 
     @Test
     fun scy_scrollsByRowsWithinATile() {
-        write(SCY, 0x03)
+        ppu.write(SCY, 0x03)
         ppu.writeTile(0x8010, TILE_A)
         ppu.writeTileMapEntry(0x9800, 0x01)
 
@@ -115,7 +113,7 @@ class PpuBackgroundTest {
 
     @Test
     fun scy_scrollsIntoTheNextMapRow() {
-        write(SCY, 0x03)
+        ppu.write(SCY, 0x03)
         ppu.writeTile(0x8010, TILE_A)
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9800, 0x01)
@@ -128,7 +126,7 @@ class PpuBackgroundTest {
 
     @Test
     fun scx_wrapsPastTheRightEdgeOfTheBackground() {
-        write(SCX, 0xFD)
+        ppu.write(SCX, 0xFD)
         ppu.writeTile(0x8010, TILE_A)
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9800, 0x01)
@@ -145,7 +143,7 @@ class PpuBackgroundTest {
 
     @Test
     fun scy_wrapsPastTheBottomEdgeOfTheBackground() {
-        write(SCY, 0xFE)
+        ppu.write(SCY, 0xFE)
         ppu.writeTile(0x8010, TILE_A)
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9800, 0x01)
@@ -181,7 +179,7 @@ class PpuBackgroundTest {
 
     @Test
     fun bgp_withAnotherPalette_mapsEachColourIndexToItsShade() {
-        write(BGP, 0x1B)
+        ppu.write(BGP, 0x1B)
         ppu.writeSolidTile(0x8000, 0)
         ppu.writeSolidTile(0x8010, 1)
         ppu.writeSolidTile(0x8020, 2)
@@ -201,7 +199,7 @@ class PpuBackgroundTest {
 
     @Test
     fun bgDisabled_drawsShadeZeroEverywhere() {
-        write(LCDC, 0x90)
+        ppu.write(LCDC, 0x90)
         ppu.writeTile(0x8000, TILE_A)
 
         val frame = renderFrame()
@@ -216,7 +214,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9820, 0x01)
         ppu.writeTileMapEntry(0x9821, 0x02)
         ppu.tick(10 * 456 + 100)
-        write(SCX, 0x03)
+        ppu.write(SCX, 0x03)
 
         val frame = renderFrame(alreadyTicked = 10 * 456 + 100)
 
@@ -230,7 +228,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9820, 0x01)
         ppu.writeTileMapEntry(0x9821, 0x02)
         ppu.tick(10 * 456 + 100)
-        write(SCX, 0x03)
+        ppu.write(SCX, 0x03)
 
         val frame = renderFrame(alreadyTicked = 10 * 456 + 100)
 
@@ -248,7 +246,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9820, 0x01)
         ppu.writeTileMapEntry(0x9821, 0x02)
         ppu.tick(10 * 456 + 50)
-        write(SCX, 0x03)
+        ppu.write(SCX, 0x03)
 
         val frame = renderFrame(alreadyTicked = 10 * 456 + 50)
 
@@ -263,14 +261,5 @@ class PpuBackgroundTest {
     private fun renderFrame(alreadyTicked: Int = 0): Frame {
         ppu.tick(144 * 456 - alreadyTicked)
         return frames.single()
-    }
-
-    private fun write(address: Int, value: Int) = ppu.write(address, value.toUByte())
-
-    private companion object {
-        const val LCDC = 0xFF40
-        const val SCY = 0xFF42
-        const val SCX = 0xFF43
-        const val BGP = 0xFF47
     }
 }
