@@ -7,7 +7,8 @@ import org.junit.runners.Parameterized
 import kotlin.test.assertTrue
 
 /**
- * Runs each of Mooneye's MBC1 test ROMs and checks it finishes with the pass registers.
+ * Runs each of Mooneye's MBC1 and acceptance PPU test ROMs and checks it finishes with the pass
+ * registers.
  *
  * @param romPath path of the ROM under the `/mooneye/` resources, without the `.gb` extension.
  */
@@ -49,6 +50,10 @@ class MooneyeRomTest(
             "emulator-only/mbc1/rom_4Mb",
             "emulator-only/mbc1/rom_8Mb",
             "emulator-only/mbc1/rom_16Mb",
+            "acceptance/ppu/stat_irq_blocking",
+            "acceptance/ppu/vblank_stat_intr-GS",
+            "acceptance/ppu/intr_1_2_timing-GS",
+            "acceptance/ppu/intr_2_0_timing",
         )
     }
 }
