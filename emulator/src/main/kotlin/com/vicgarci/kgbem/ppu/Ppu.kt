@@ -2,7 +2,8 @@ package com.vicgarci.kgbem.ppu
 
 /**
  * The DMG PPU: LCD timing, LCDC/STAT/SCY/SCX/LY/LYC/BGP (plus OBP0/OBP1/WY/WX as plain
- * storage) and VRAM, advanced in dots (T-cycles) by [tick].
+ * storage), VRAM, and background rendering into a framebuffer, advanced in dots (T-cycles) by
+ * [tick]. Each completed frame goes to [frameListener] at the start of V-Blank.
  *
  * A new instance is in the power-on state: every register 0, so the LCD is off.
  */
@@ -13,6 +14,7 @@ class Ppu(
 ) {
 
     private val videoRam = ByteArray(VRAM_ADDRESSES.count())
+    private val framebuffer = ByteArray(Frame.WIDTH * Frame.HEIGHT)
 
     private var lcdc = 0
     private var statSelects = 0
@@ -104,7 +106,10 @@ class Ppu(
 
     private fun applyEvent() {
         when (mode) {
-            MODE_OAM_SCAN -> mode = MODE_DRAWING
+            MODE_OAM_SCAN -> {
+                mode = MODE_DRAWING
+                renderLine()
+            }
             MODE_DRAWING -> mode = MODE_HBLANK
             else -> return startNextLine()
         }
@@ -118,6 +123,7 @@ class Ppu(
             ly == V_BLANK_FIRST_LINE -> {
                 mode = MODE_V_BLANK
                 requestVBlankInterrupt()
+                frameListener?.onFrame(Frame(framebuffer.copyOf()))
             }
             ly == LINES_PER_FRAME -> {
                 ly = 0
@@ -129,6 +135,37 @@ class Ppu(
         // Mode and LY change at the same dot, so they are evaluated together and a source handing
         // over to another leaves no low gap.
         updateStatLine(vBlankStart = ly == V_BLANK_FIRST_LINE)
+    }
+
+    /**
+     * Draws the background of line [ly] from the registers as they are at the start of mode 3, as
+     * hardware latches the fine scroll then. Later changes within the line are not seen.
+     */
+    private fun renderLine() {
+        val lineStart = ly * Frame.WIDTH
+        if (lcdc and LCDC_BG_ENABLE == 0) {
+            framebuffer.fill(0, lineStart, lineStart + Frame.WIDTH)
+            return
+        }
+        val bgY = (ly + scy) and 0xFF
+        val tileMapRow = (if (lcdc and LCDC_BG_TILE_MAP != 0) TILE_MAP_1 else TILE_MAP_0) +
+            (bgY ushr 3) * TILE_MAP_WIDTH
+        val tileRowOffset = (bgY and 7) * BYTES_PER_TILE_ROW
+        val unsignedTileData = lcdc and LCDC_BG_TILE_DATA != 0
+        for (x in 0 until Frame.WIDTH) {
+            val bgX = (x + scx) and 0xFF
+            val tileIndex = videoRam[tileMapRow + (bgX ushr 3)].toInt()
+            val tile = if (unsignedTileData) {
+                (tileIndex and 0xFF) * BYTES_PER_TILE
+            } else {
+                SIGNED_TILE_DATA_BASE + tileIndex * BYTES_PER_TILE
+            }
+            val low = videoRam[tile + tileRowOffset].toInt()
+            val high = videoRam[tile + tileRowOffset + 1].toInt()
+            val bit = 7 - (bgX and 7)
+            val colorIndex = ((high ushr bit) and 1 shl 1) or ((low ushr bit) and 1)
+            framebuffer[lineStart + x] = ((bgp ushr (colorIndex * 2)) and 3).toByte()
+        }
     }
 
     private fun writeLcdc(value: Int) {
@@ -214,6 +251,17 @@ class Ppu(
         private const val VRAM_START = 0x8000
 
         private const val LCDC_LCD_ENABLE = 0x80
+        private const val LCDC_BG_TILE_DATA = 0x10
+        private const val LCDC_BG_TILE_MAP = 0x08
+        private const val LCDC_BG_ENABLE = 0x01
+
+        // Offsets into VRAM.
+        private const val TILE_MAP_0 = 0x1800
+        private const val TILE_MAP_1 = 0x1C00
+        private const val SIGNED_TILE_DATA_BASE = 0x1000
+        private const val TILE_MAP_WIDTH = 32
+        private const val BYTES_PER_TILE = 16
+        private const val BYTES_PER_TILE_ROW = 2
 
         private const val STAT_UNUSED_BIT = 0x80
         private const val STAT_SELECTS = 0x78
