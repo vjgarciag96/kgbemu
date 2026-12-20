@@ -1,22 +1,33 @@
 package com.vicgarci.kgbem.cpu
 
 import com.vicgarci.kgbem.cartridge.Cartridge
+import com.vicgarci.kgbem.ppu.FrameListener
+import com.vicgarci.kgbem.ppu.Ppu
 
 /**
- * The DMG memory map: routes each address to the cartridge, a RAM region, the I/O registers
- * or IE. Until a ROM is loaded, the cartridge areas read 0xFF and ignore writes.
+ * The DMG memory map: routes each address to the cartridge, the PPU's VRAM, a RAM region, the
+ * I/O registers or IE. Until a ROM is loaded, the cartridge areas read 0xFF and ignore writes.
+ *
+ * The PPU starts as the boot ROM leaves it, with the LCD on, and hands each frame it completes
+ * to [frameListener].
  */
 class MemoryBus(
     serialListener: SerialListener? = null,
+    frameListener: FrameListener? = null,
 ) : CpuBus {
 
     private var cartridge: Cartridge? = null
-    private val videoRam = Ram(VIDEO_RAM)
+    private val ppu = Ppu.postBoot(
+        requestVBlankInterrupt = { requestInterrupt(Interrupt.VBLANK) },
+        requestStatInterrupt = { requestInterrupt(Interrupt.STAT) },
+        frameListener = frameListener,
+    )
     private val workRam = Ram(WORK_RAM)
     private val objectAttributeMemory = Ram(OBJECT_ATTRIBUTE_MEMORY)
     private val ioRegisters = IoRegisters(
         serialListener = serialListener,
-        timer = Timer(requestInterrupt = { setInterruptFlagBit(Timer.INTERRUPT_BIT, true) }),
+        timer = Timer(requestInterrupt = { requestInterrupt(Interrupt.TIMER) }),
+        ppu = ppu,
     )
     private val highRam = Ram(HIGH_RAM)
     private var interruptEnable: UByte = 0x00.toUByte()
@@ -24,7 +35,7 @@ class MemoryBus(
     override fun readByte(address: UShort): UByte {
         return when (val index = address.toInt()) {
             in ROM -> cartridge?.readRom(address) ?: OPEN_BUS
-            in VIDEO_RAM -> videoRam.read(index)
+            in Ppu.VRAM_ADDRESSES -> ppu.readVram(index)
             in EXTERNAL_RAM -> cartridge?.readRam(address) ?: OPEN_BUS
             in WORK_RAM -> workRam.read(index)
             in ECHO_RAM -> workRam.read(index - ECHO_OFFSET)
@@ -39,7 +50,7 @@ class MemoryBus(
     override fun writeByte(address: UShort, value: UByte) {
         when (val index = address.toInt()) {
             in ROM -> cartridge?.writeRom(address, value)
-            in VIDEO_RAM -> videoRam.write(index, value)
+            in Ppu.VRAM_ADDRESSES -> ppu.writeVram(index, value)
             in EXTERNAL_RAM -> cartridge?.writeRam(address, value)
             in WORK_RAM -> workRam.write(index, value)
             in ECHO_RAM -> workRam.write(index - ECHO_OFFSET, value)
@@ -62,11 +73,11 @@ class MemoryBus(
 
     override fun tick(tCycles: Int) {
         ioRegisters.tick(tCycles)
+        ppu.tick(tCycles)
     }
 
     private companion object {
         val ROM = 0x0000..0x7FFF
-        val VIDEO_RAM = 0x8000..0x9FFF
         val EXTERNAL_RAM = 0xA000..0xBFFF
         val WORK_RAM = 0xC000..0xDFFF
         val ECHO_RAM = 0xE000..0xFDFF

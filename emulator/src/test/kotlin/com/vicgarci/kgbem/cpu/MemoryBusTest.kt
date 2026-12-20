@@ -1,6 +1,7 @@
 package com.vicgarci.kgbem.cpu
 
 import com.vicgarci.kgbem.cartridge.TestRom
+import com.vicgarci.kgbem.ppu.Frame
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -166,7 +167,7 @@ class MemoryBusTest {
     fun firstIoRegister_roundTrips() = assertRoundTrips(0xFF00)
 
     @Test
-    fun plainIoRegister_lcdControl_roundTrips() = assertRoundTrips(0xFF40)
+    fun lcdControl_roundTrips() = assertRoundTrips(0xFF40)
 
     @Test
     fun lastIoRegister_roundTrips() = assertRoundTrips(0xFF7F)
@@ -270,19 +271,110 @@ class MemoryBusTest {
         assertEquals(0x11.toUByte(), memoryBus.readByte(IE))
     }
 
-    // LY stub
+    // PPU
 
     @Test
-    fun ly_readsFirstVBlankLine() {
-        assertEquals(0x90.toUByte(), memoryBus.readByte(LY))
+    fun ly_postBoot_readsZero() {
+        assertEquals(0x00.toUByte(), memoryBus.readByte(LY))
+    }
+
+    @Test
+    fun ly_after456TCycles_readsOne() {
+        memoryBus.tick(456)
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(LY))
     }
 
     @Test
     fun ly_ignoresWrites() {
-        memoryBus.writeByte(LY, 0x00.toUByte())
+        memoryBus.writeByte(LY, 0x90.toUByte())
 
-        assertEquals(0x90.toUByte(), memoryBus.readByte(LY))
+        assertEquals(0x00.toUByte(), memoryBus.readByte(LY))
     }
+
+    @Test
+    fun lcdControl_postBoot_reads91() {
+        assertEquals(0x91.toUByte(), memoryBus.readByte(LCDC))
+    }
+
+    @Test
+    fun bgp_postBoot_readsFC() {
+        assertEquals(0xFC.toUByte(), memoryBus.readByte(BGP))
+    }
+
+    @Test
+    fun stat_postBoot_reads86() {
+        assertEquals(0x86.toUByte(), memoryBus.readByte(STAT))
+    }
+
+    @Test
+    fun tick_toLine144_setsVBlankFlag() {
+        memoryBus.tick(144 * 456)
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(IF), "IF with only the V-Blank bit (0) set")
+    }
+
+    @Test
+    fun tick_toEndOfLine143_leavesInterruptFlagClear() {
+        memoryBus.tick(144 * 456 - 1)
+
+        assertEquals(0x00.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun vBlank_clearedByCpu_isRequestedAgainNextFrame() {
+        memoryBus.tick(144 * 456)
+        memoryBus.writeByte(IF, 0x00.toUByte())
+
+        memoryBus.tick(70_224)
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(IF), "IF with only the V-Blank bit (0) set")
+    }
+
+    @Test
+    fun statWrite_enablingActiveMode2_setsStatFlag() {
+        memoryBus.writeByte(STAT, 0x20.toUByte())
+
+        assertEquals(0x02.toUByte(), memoryBus.readByte(IF), "IF with only the STAT bit (1) set")
+    }
+
+    @Test
+    fun videoRam_writtenThroughBus_isRendered() {
+        val frames = mutableListOf<Frame>()
+        val bus = MemoryBus(frameListener = { frames += it })
+        bus.writeByte(BGP, 0x4E.toUByte())
+        bus.writeByte(0x8000.toUShort(), 0x80.toUByte())
+        bus.writeByte(0x8001.toUShort(), 0x40.toUByte())
+
+        bus.tick(144 * 456)
+
+        assertEquals(
+            listOf(3, 0, 2),
+            listOf(frames.single().shadeAt(0, 0), frames.single().shadeAt(1, 0), frames.single().shadeAt(2, 0)),
+            "colours 1, 2 and 0 of tile 0 (low bitplane byte first) with BGP 0x4E",
+        )
+    }
+
+    @Test
+    fun scy_roundTrips() = assertRoundTrips(0xFF42)
+
+    @Test
+    fun bgp_roundTrips() = assertRoundTrips(0xFF47)
+
+    @Test
+    fun dma_roundTrips() = assertRoundTrips(0xFF46)
+
+    @Test
+    fun obp0_roundTrips() = assertRoundTrips(0xFF48)
+
+    @Test
+    fun obp1_roundTrips() = assertRoundTrips(0xFF49)
+
+    @Test
+    fun wy_roundTrips() = assertRoundTrips(0xFF4A)
+
+    @Test
+    fun wx_roundTrips() = assertRoundTrips(0xFF4B)
 
     @Test
     fun lyc_nextToLy_roundTrips() = assertRoundTrips(0xFF45)
@@ -366,6 +458,36 @@ class MemoryBusTest {
         memoryBus.setInterruptFlagBit(3, false)
 
         assertEquals(0x17.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun requestInterrupt_vBlank_setsOnlyBit0() {
+        memoryBus.requestInterrupt(Interrupt.VBLANK)
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun requestInterrupt_stat_setsOnlyBit1() {
+        memoryBus.requestInterrupt(Interrupt.STAT)
+
+        assertEquals(0x02.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun requestInterrupt_timer_setsOnlyBit2() {
+        memoryBus.requestInterrupt(Interrupt.TIMER)
+
+        assertEquals(0x04.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun requestInterrupt_keepsOtherRequestedBits() {
+        memoryBus.writeByte(IF, 0x18.toUByte())
+
+        memoryBus.requestInterrupt(Interrupt.STAT)
+
+        assertEquals(0x1A.toUByte(), memoryBus.readByte(IF))
     }
 
     @Test
@@ -456,7 +578,10 @@ class MemoryBusTest {
         val TMA = 0xFF06.toUShort()
         val TAC = 0xFF07.toUShort()
         val IF = 0xFF0F.toUShort()
+        val LCDC = 0xFF40.toUShort()
+        val STAT = 0xFF41.toUShort()
         val LY = 0xFF44.toUShort()
+        val BGP = 0xFF47.toUShort()
         val KEY1 = 0xFF4D.toUShort()
         val IE = 0xFFFF.toUShort()
     }

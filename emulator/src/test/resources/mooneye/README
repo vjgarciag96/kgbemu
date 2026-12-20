@@ -1,3 +1,7 @@
 Mooneye Test Suite ROMs (MIT, see LICENSE), copied unchanged from the prebuilt archive
 mts-20260714-0944-31510e1.tar.gz at https://gekkio.fi/files/mooneye-test-suite/.
-Only emulator-only/mbc1 is included, without multicart_rom_8Mb (MBC1M is not supported).
+Included:
+- emulator-only/mbc1, without multicart_rom_8Mb (MBC1M is not supported).
+- acceptance/ppu: stat_irq_blocking, vblank_stat_intr-GS, intr_1_2_timing-GS and
+  intr_2_0_timing. The other acceptance/ppu ROMs need behaviour the PPU does not model yet
+  (variable mode 3 length, the first line after LCD on, sub-instruction timing).

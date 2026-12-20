@@ -43,6 +43,9 @@ interface CpuBus {
         writeByte(INTERRUPT_FLAGS, newValue.toUByte())
     }
 
+    /** Sets [interrupt]'s bit in IF, leaving the other bits as they are. */
+    fun requestInterrupt(interrupt: Interrupt) = setInterruptFlagBit(interrupt.bit, true)
+
     private companion object {
         val INTERRUPT_FLAGS = 0xFF0F.toUShort()
         val INTERRUPT_ENABLE = 0xFFFF.toUShort()
