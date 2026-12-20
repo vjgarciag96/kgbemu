@@ -163,7 +163,7 @@ class Ppu(
             val low = videoRam[tile + tileRowOffset].toInt()
             val high = videoRam[tile + tileRowOffset + 1].toInt()
             val bit = 7 - (bgX and 7)
-            val colorIndex = ((high ushr bit) and 1 shl 1) or ((low ushr bit) and 1)
+            val colorIndex = (((high ushr bit) and 1) shl 1) or ((low ushr bit) and 1)
             framebuffer[lineStart + x] = ((bgp ushr (colorIndex * 2)) and 3).toByte()
         }
     }
