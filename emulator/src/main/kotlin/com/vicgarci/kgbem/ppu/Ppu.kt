@@ -29,7 +29,7 @@ class Ppu(
 
     private var ly = 0
     private var dot = 0
-    private var mode = MODE_HBLANK
+    private var mode = MODE_H_BLANK
     private var lyEqualsLyc = false
 
     /** The OR of the enabled STAT interrupt sources at the last evaluation. */
@@ -99,8 +99,8 @@ class Ppu(
     }
 
     private fun nextEventDot(): Int = when (mode) {
-        MODE_OAM_SCAN -> MODE_3_START
-        MODE_DRAWING -> MODE_0_START
+        MODE_OAM_SCAN -> DRAWING_START
+        MODE_DRAWING -> H_BLANK_START
         else -> DOTS_PER_LINE
     }
 
@@ -110,7 +110,7 @@ class Ppu(
                 mode = MODE_DRAWING
                 renderLine()
             }
-            MODE_DRAWING -> mode = MODE_HBLANK
+            MODE_DRAWING -> mode = MODE_H_BLANK
             else -> return startNextLine()
         }
         updateStatLine()
@@ -175,7 +175,7 @@ class Ppu(
             wasOn && !lcdOn -> {
                 ly = 0
                 dot = 0
-                mode = MODE_HBLANK
+                mode = MODE_H_BLANK
                 statLine = false
             }
             // Turning off already reset LY and the dot, so the frame restarts at line 0, dot 0.
@@ -211,7 +211,7 @@ class Ppu(
      * 144. It is a pulse: it can raise the interrupt but does not hold the line high.
      */
     private fun updateStatLine(vBlankStart: Boolean = false) {
-        val line = (mode == MODE_HBLANK && statSelects and STAT_SELECT_HBLANK != 0) ||
+        val line = (mode == MODE_H_BLANK && statSelects and STAT_SELECT_H_BLANK != 0) ||
             (mode == MODE_V_BLANK && statSelects and STAT_SELECT_V_BLANK != 0) ||
             (mode == MODE_OAM_SCAN && statSelects and STAT_SELECT_OAM_SCAN != 0) ||
             (lyEqualsLyc && statSelects and STAT_SELECT_LYC != 0)
@@ -266,18 +266,18 @@ class Ppu(
         private const val STAT_UNUSED_BIT = 0x80
         private const val STAT_SELECTS = 0x78
         private const val STAT_LYC_FLAG = 0x04
-        private const val STAT_SELECT_HBLANK = 0x08
+        private const val STAT_SELECT_H_BLANK = 0x08
         private const val STAT_SELECT_V_BLANK = 0x10
         private const val STAT_SELECT_OAM_SCAN = 0x20
         private const val STAT_SELECT_LYC = 0x40
 
-        private const val MODE_HBLANK = 0
+        private const val MODE_H_BLANK = 0
         private const val MODE_V_BLANK = 1
         private const val MODE_OAM_SCAN = 2
         private const val MODE_DRAWING = 3
 
-        private const val MODE_3_START = 80
-        private const val MODE_0_START = 252
+        private const val DRAWING_START = 80
+        private const val H_BLANK_START = 252
         private const val DOTS_PER_LINE = 456
         private const val V_BLANK_FIRST_LINE = 144
         private const val LINES_PER_FRAME = 154
