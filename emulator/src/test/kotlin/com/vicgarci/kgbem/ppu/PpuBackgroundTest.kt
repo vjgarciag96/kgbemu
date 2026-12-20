@@ -198,13 +198,15 @@ class PpuBackgroundTest {
     }
 
     @Test
-    fun bgDisabled_drawsShadeZeroEverywhere() {
-        ppu.write(LCDC, 0x90)
+    fun bgDisabled_drawsShadeZeroOverAPreviouslyDrawnFrame() {
         ppu.writeTile(0x8000, TILE_A)
+        ppu.tick(DOTS_PER_FRAME)
+        frames.clear()
+        ppu.write(LCDC, 0x90)
 
         val frame = renderFrame()
 
-        assertEquals(setOf(0), frame.distinctShades(), "shades with LCDC bit 0 clear and BGP 0x4E")
+        assertEquals(setOf(0), frame.distinctShades(), "shades with LCDC bit 0 clear, after a frame of tile 0x00 drawn with BGP 0x4E")
     }
 
     @Test
