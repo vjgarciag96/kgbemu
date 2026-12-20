@@ -60,7 +60,7 @@ class PpuRegistersTest {
 
     @Test
     fun statWrite_keepsOnlyInterruptSelectBits() {
-        ppu.tick(456 + 300) // line 1, HBlank: mode 0 and LY != LYC, so bits 0-2 read 0
+        ppu.tick(DOTS_PER_LINE + H_BLANK_START) // line 1, HBlank: mode 0 and LY != LYC, so bits 0-2 read 0
 
         ppu.write(STAT, 0xFF)
 
@@ -69,7 +69,7 @@ class PpuRegistersTest {
 
     @Test
     fun statWrite_ofZero_stillReadsBit7() {
-        ppu.tick(456 + 300)
+        ppu.tick(DOTS_PER_LINE + H_BLANK_START)
 
         ppu.write(STAT, 0x00)
 
@@ -85,7 +85,7 @@ class PpuRegistersTest {
 
     @Test
     fun ly_ignoresWrites() {
-        ppu.tick(3 * 456)
+        ppu.tick(3 * DOTS_PER_LINE)
 
         ppu.write(LY, 0x42)
 
@@ -96,7 +96,7 @@ class PpuRegistersTest {
     fun lyEqualsLycFlag_whenLyReachesLyc_isSet() {
         ppu.write(LYC, 2)
 
-        ppu.tick(2 * 456)
+        ppu.tick(2 * DOTS_PER_LINE)
 
         assertTrue(ppu.lyEqualsLycFlag(), "LY=LYC flag on line 2 with LYC = 2")
     }
@@ -105,7 +105,7 @@ class PpuRegistersTest {
     fun lyEqualsLycFlag_onLineBeforeLyc_isClear() {
         ppu.write(LYC, 2)
 
-        ppu.tick(2 * 456 - 1)
+        ppu.tick(2 * DOTS_PER_LINE - 1)
 
         assertFalse(ppu.lyEqualsLycFlag(), "LY=LYC flag on line 1 with LYC = 2")
     }
@@ -113,16 +113,16 @@ class PpuRegistersTest {
     @Test
     fun lyEqualsLycFlag_onLineAfterLyc_isClear() {
         ppu.write(LYC, 2)
-        ppu.tick(2 * 456)
+        ppu.tick(2 * DOTS_PER_LINE)
 
-        ppu.tick(456)
+        ppu.tick(DOTS_PER_LINE)
 
         assertFalse(ppu.lyEqualsLycFlag(), "LY=LYC flag on line 3 with LYC = 2")
     }
 
     @Test
     fun lyEqualsLycFlag_whenLyWrapsToLycZero_isSet() {
-        ppu.tick(70_223)
+        ppu.tick(DOTS_PER_FRAME - 1)
 
         ppu.tick(1)
 
@@ -133,14 +133,14 @@ class PpuRegistersTest {
     fun lyEqualsLycFlag_inVBlankLine_isSet() {
         ppu.write(LYC, 150)
 
-        ppu.tick(150 * 456)
+        ppu.tick(150 * DOTS_PER_LINE)
 
         assertTrue(ppu.lyEqualsLycFlag(), "LY=LYC flag on line 150 with LYC = 150")
     }
 
     @Test
     fun lycWrite_matchingCurrentLy_setsFlagAtOnce() {
-        ppu.tick(5 * 456)
+        ppu.tick(5 * DOTS_PER_LINE)
 
         ppu.write(LYC, 5)
 
@@ -149,7 +149,7 @@ class PpuRegistersTest {
 
     @Test
     fun lycWrite_differingFromCurrentLy_clearsFlagAtOnce() {
-        ppu.tick(5 * 456)
+        ppu.tick(5 * DOTS_PER_LINE)
         ppu.write(LYC, 5)
 
         ppu.write(LYC, 6)

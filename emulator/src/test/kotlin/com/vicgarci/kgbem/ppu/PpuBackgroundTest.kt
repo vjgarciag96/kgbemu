@@ -213,10 +213,10 @@ class PpuBackgroundTest {
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9820, 0x01)
         ppu.writeTileMapEntry(0x9821, 0x02)
-        ppu.tick(10 * 456 + 100)
+        ppu.tick(10 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(SCX, 0x03)
 
-        val frame = renderFrame(alreadyTicked = 10 * 456 + 100)
+        val frame = renderFrame()
 
         assertEquals(listOf(2, 3, 0, 2, 2, 2, 3, 1), frame.line(y = 10), "line 10: row 2 of tile 0x01, unscrolled")
     }
@@ -227,10 +227,10 @@ class PpuBackgroundTest {
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9820, 0x01)
         ppu.writeTileMapEntry(0x9821, 0x02)
-        ppu.tick(10 * 456 + 100)
+        ppu.tick(10 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(SCX, 0x03)
 
-        val frame = renderFrame(alreadyTicked = 10 * 456 + 100)
+        val frame = renderFrame()
 
         assertEquals(
             listOf(1, 0, 1, 0, 2, 3, 2, 0),
@@ -245,10 +245,10 @@ class PpuBackgroundTest {
         ppu.writeTile(0x8020, TILE_B)
         ppu.writeTileMapEntry(0x9820, 0x01)
         ppu.writeTileMapEntry(0x9821, 0x02)
-        ppu.tick(10 * 456 + 50)
+        ppu.tick(10 * DOTS_PER_LINE + DRAWING_START - 1)
         ppu.write(SCX, 0x03)
 
-        val frame = renderFrame(alreadyTicked = 10 * 456 + 50)
+        val frame = renderFrame()
 
         assertEquals(
             listOf(2, 2, 2, 3, 1, 3, 1, 3),
@@ -257,9 +257,9 @@ class PpuBackgroundTest {
         )
     }
 
-    /** Ticks from post-boot (less [alreadyTicked]) to the start of line 144 and returns the frame delivered there. */
-    private fun renderFrame(alreadyTicked: Int = 0): Frame {
-        ppu.tick(144 * 456 - alreadyTicked)
+    /** Ticks one whole frame, passing the start of line 144 once from anywhere before it, and returns the frame delivered there. */
+    private fun renderFrame(): Frame {
+        ppu.tick(DOTS_PER_FRAME)
         return frames.single()
     }
 }

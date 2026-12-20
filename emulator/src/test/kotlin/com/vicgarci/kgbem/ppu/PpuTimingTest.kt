@@ -13,14 +13,14 @@ class PpuTimingTest {
 
     @Test
     fun ly_after456Dots_isOne() {
-        ppu.tick(456)
+        ppu.tick(DOTS_PER_LINE)
 
         assertEquals(1, ppu.readRegister(LY))
     }
 
     @Test
     fun ly_after455Dots_isStillZero() {
-        ppu.tick(455)
+        ppu.tick(DOTS_PER_LINE - 1)
 
         assertEquals(0, ppu.readRegister(LY))
     }
@@ -42,113 +42,113 @@ class PpuTimingTest {
 
     @Test
     fun mode_atDot79_isOamScan() {
-        ppu.tick(79)
+        ppu.tick(DRAWING_START - 1)
 
         assertEquals(2, ppu.mode())
     }
 
     @Test
     fun mode_atDot80_isDrawing() {
-        ppu.tick(80)
+        ppu.tick(DRAWING_START)
 
         assertEquals(3, ppu.mode())
     }
 
     @Test
     fun mode_atDot251_isDrawing() {
-        ppu.tick(251)
+        ppu.tick(H_BLANK_START - 1)
 
         assertEquals(3, ppu.mode())
     }
 
     @Test
     fun mode_atDot252_isHBlank() {
-        ppu.tick(252)
+        ppu.tick(H_BLANK_START)
 
         assertEquals(0, ppu.mode())
     }
 
     @Test
     fun mode_atDot455_isHBlank() {
-        ppu.tick(455)
+        ppu.tick(DOTS_PER_LINE - 1)
 
         assertEquals(0, ppu.mode())
     }
 
     @Test
     fun mode_atStartOfNextLine_isOamScan() {
-        ppu.tick(456)
+        ppu.tick(DOTS_PER_LINE)
 
         assertEquals(2, ppu.mode())
     }
 
     @Test
     fun mode_onLine143Drawing_isDrawing() {
-        ppu.tick(143 * 456 + 80)
+        ppu.tick(143 * DOTS_PER_LINE + DRAWING_START)
 
         assertEquals(3, ppu.mode())
     }
 
     @Test
     fun mode_atStartOfLine144_isVBlank() {
-        ppu.tick(144 * 456)
+        ppu.tick(V_BLANK_START)
 
         assertEquals(1, ppu.mode())
     }
 
     @Test
     fun mode_atEndOfLine153_isVBlank() {
-        ppu.tick(153 * 456 + 455)
+        ppu.tick(DOTS_PER_FRAME - 1)
 
         assertEquals(1, ppu.mode())
     }
 
     @Test
     fun ly_atEndOfLine153_is153() {
-        ppu.tick(153 * 456 + 455)
+        ppu.tick(DOTS_PER_FRAME - 1)
 
         assertEquals(153, ppu.readRegister(LY))
     }
 
     @Test
     fun ly_afterLine153_wrapsToZero() {
-        ppu.tick(153 * 456)
+        ppu.tick(153 * DOTS_PER_LINE)
 
-        ppu.tick(456)
+        ppu.tick(DOTS_PER_LINE)
 
         assertEquals(0, ppu.readRegister(LY))
     }
 
     @Test
     fun mode_afterLine153_isOamScan() {
-        ppu.tick(153 * 456)
+        ppu.tick(153 * DOTS_PER_LINE)
 
-        ppu.tick(456)
+        ppu.tick(DOTS_PER_LINE)
 
         assertEquals(2, ppu.mode())
     }
 
     @Test
     fun singleTickOfOneFrame_requestsOneVBlank() {
-        ppu.tick(70_224)
+        ppu.tick(DOTS_PER_FRAME)
 
         assertEquals(1, vBlankRequests)
     }
 
     @Test
     fun singleTickOfOneFrame_fromMidLine_endsOnStartLine() {
-        ppu.tick(5 * 456 + 100)
+        ppu.tick(5 * DOTS_PER_LINE + DRAWING_START)
 
-        ppu.tick(70_224)
+        ppu.tick(DOTS_PER_FRAME)
 
         assertEquals(5, ppu.readRegister(LY))
     }
 
     @Test
     fun singleTickOfOneFrame_fromMidLine_endsInStartMode() {
-        ppu.tick(5 * 456 + 100)
+        ppu.tick(5 * DOTS_PER_LINE + DRAWING_START)
 
-        ppu.tick(70_224)
+        ppu.tick(DOTS_PER_FRAME)
 
         assertEquals(3, ppu.mode())
     }

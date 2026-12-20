@@ -22,7 +22,7 @@ class PpuStatInterruptTest {
     @Test
     fun hBlankSelect_atStartOfHBlank_requests() {
         ppu.write(STAT, SELECT_H_BLANK)
-        ppu.tick(251)
+        ppu.tick(H_BLANK_START - 1)
         statRequests = 0
 
         ppu.tick(1)
@@ -34,7 +34,7 @@ class PpuStatInterruptTest {
     fun hBlankSelect_beforeHBlank_doesNotRequest() {
         ppu.write(STAT, SELECT_H_BLANK)
 
-        ppu.tick(251)
+        ppu.tick(H_BLANK_START - 1)
 
         assertEquals(0, statRequests)
     }
@@ -42,7 +42,7 @@ class PpuStatInterruptTest {
     @Test
     fun vBlankSelect_atStartOfLine144_requests() {
         ppu.write(STAT, SELECT_V_BLANK)
-        ppu.tick(144 * 456 - 1)
+        ppu.tick(V_BLANK_START - 1)
         statRequests = 0
 
         ppu.tick(1)
@@ -54,16 +54,16 @@ class PpuStatInterruptTest {
     fun vBlankSelect_beforeLine144_doesNotRequest() {
         ppu.write(STAT, SELECT_V_BLANK)
 
-        ppu.tick(144 * 456 - 1)
+        ppu.tick(V_BLANK_START - 1)
 
         assertEquals(0, statRequests)
     }
 
     @Test
     fun oamScanSelect_atStartOfNextLine_requests() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_OAM_SCAN)
-        ppu.tick(355)
+        ppu.tick(DOTS_PER_LINE - DRAWING_START - 1)
 
         ppu.tick(1)
 
@@ -72,10 +72,10 @@ class PpuStatInterruptTest {
 
     @Test
     fun oamScanSelect_beforeNextLine_doesNotRequest() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_OAM_SCAN)
 
-        ppu.tick(355)
+        ppu.tick(DOTS_PER_LINE - DRAWING_START - 1)
 
         assertEquals(0, statRequests)
     }
@@ -84,7 +84,7 @@ class PpuStatInterruptTest {
     fun lycSelect_whenLyReachesLyc_requests() {
         ppu.write(LYC, 3)
         ppu.write(STAT, SELECT_LYC)
-        ppu.tick(3 * 456 - 1)
+        ppu.tick(3 * DOTS_PER_LINE - 1)
 
         ppu.tick(1)
 
@@ -96,16 +96,16 @@ class PpuStatInterruptTest {
         ppu.write(LYC, 3)
         ppu.write(STAT, SELECT_LYC)
 
-        ppu.tick(3 * 456 - 1)
+        ppu.tick(3 * DOTS_PER_LINE - 1)
 
         assertEquals(0, statRequests)
     }
 
     @Test
     fun oamScanSelect_atStartOfLine144_requestsThroughVBlankQuirk() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_OAM_SCAN)
-        ppu.tick(144 * 456 - 101)
+        ppu.tick(V_BLANK_START - DRAWING_START - 1)
         statRequests = 0
 
         ppu.tick(1)
@@ -115,9 +115,9 @@ class PpuStatInterruptTest {
 
     @Test
     fun vBlankAndOamScanSelects_atStartOfLine144_requestOnce() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_V_BLANK or SELECT_OAM_SCAN)
-        ppu.tick(144 * 456 - 101)
+        ppu.tick(V_BLANK_START - DRAWING_START - 1)
         statRequests = 0
 
         ppu.tick(1)
@@ -127,12 +127,12 @@ class PpuStatInterruptTest {
 
     @Test
     fun oamScanSelect_throughRestOfVBlank_doesNotRequest() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_OAM_SCAN)
-        ppu.tick(144 * 456 - 100)
+        ppu.tick(V_BLANK_START - DRAWING_START)
         statRequests = 0
 
-        ppu.tick(10 * 456 - 1)
+        ppu.tick(10 * DOTS_PER_LINE - 1)
 
         assertEquals(0, statRequests)
     }
@@ -141,7 +141,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun allSelectsClear_overAWholeFrame_doNotRequest() {
-        ppu.tick(70_224)
+        ppu.tick(DOTS_PER_FRAME)
 
         assertEquals(0, statRequests)
     }
@@ -149,11 +149,11 @@ class PpuStatInterruptTest {
     @Test
     fun lycSourceStillHigh_atStartOfHBlank_blocksRequest() {
         ppu.write(LYC, 4)
-        ppu.tick(4 * 456 + 100)
+        ppu.tick(4 * DOTS_PER_LINE + H_BLANK_START - 1)
         ppu.write(STAT, SELECT_H_BLANK or SELECT_LYC)
         statRequests = 0
 
-        ppu.tick(152)
+        ppu.tick(1)
 
         assertEquals(0, statRequests)
     }
@@ -161,10 +161,10 @@ class PpuStatInterruptTest {
     @Test
     fun lycSourceLow_atStartOfHBlank_requests() {
         ppu.write(LYC, 4)
-        ppu.tick(4 * 456 + 100)
+        ppu.tick(4 * DOTS_PER_LINE + H_BLANK_START - 1)
         ppu.write(STAT, SELECT_H_BLANK)
 
-        ppu.tick(152)
+        ppu.tick(1)
 
         assertEquals(1, statRequests)
     }
@@ -172,21 +172,21 @@ class PpuStatInterruptTest {
     @Test
     fun afterLineWentLow_nextHBlank_requestsAgain() {
         ppu.write(LYC, 4)
-        ppu.tick(4 * 456 + 100)
+        ppu.tick(4 * DOTS_PER_LINE + H_BLANK_START - 1)
         ppu.write(STAT, SELECT_H_BLANK or SELECT_LYC)
-        ppu.tick(152)
+        ppu.tick(1)
         statRequests = 0
 
-        ppu.tick(456)
+        ppu.tick(DOTS_PER_LINE)
 
         assertEquals(1, statRequests)
     }
 
     @Test
     fun hBlankHandingOverToOamScan_atLineStart_doesNotRequest() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_H_BLANK or SELECT_OAM_SCAN)
-        ppu.tick(355)
+        ppu.tick(DOTS_PER_LINE - DRAWING_START - 1)
         statRequests = 0
 
         ppu.tick(1)
@@ -196,12 +196,12 @@ class PpuStatInterruptTest {
 
     @Test
     fun hBlankAndOamScanSelects_requestOncePerHBlankStart() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_H_BLANK or SELECT_OAM_SCAN)
-        ppu.tick(356)
+        ppu.tick(DOTS_PER_LINE - DRAWING_START)
         statRequests = 0
 
-        ppu.tick(3 * 456)
+        ppu.tick(3 * DOTS_PER_LINE)
 
         assertEquals(3, statRequests)
     }
@@ -210,7 +210,7 @@ class PpuStatInterruptTest {
     fun hBlankHandingOverToLyc_atLineStart_doesNotRequest() {
         ppu.write(LYC, 5)
         ppu.write(STAT, SELECT_H_BLANK or SELECT_LYC)
-        ppu.tick(5 * 456 - 1)
+        ppu.tick(5 * DOTS_PER_LINE - 1)
         statRequests = 0
 
         ppu.tick(1)
@@ -220,7 +220,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun lycWrite_matchingLyWithLycSelect_requests() {
-        ppu.tick(5 * 456 + 100)
+        ppu.tick(5 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(STAT, SELECT_LYC)
 
         ppu.write(LYC, 5)
@@ -230,7 +230,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun lycWrite_matchingLyWithoutLycSelect_doesNotRequest() {
-        ppu.tick(5 * 456 + 100)
+        ppu.tick(5 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(STAT, SELECT_H_BLANK or SELECT_V_BLANK or SELECT_OAM_SCAN)
 
         ppu.write(LYC, 5)
@@ -240,7 +240,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun statWrite_enablingActiveOamScanSource_requests() {
-        ppu.tick(456 + 10)
+        ppu.tick(DOTS_PER_LINE)
 
         ppu.write(STAT, SELECT_OAM_SCAN)
 
@@ -249,7 +249,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun statWrite_enablingInactiveOamScanSource_doesNotRequest() {
-        ppu.tick(456 + 100)
+        ppu.tick(DOTS_PER_LINE + DRAWING_START)
 
         ppu.write(STAT, SELECT_OAM_SCAN)
 
@@ -258,7 +258,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun statWrite_repeatingActiveSource_doesNotRequestAgain() {
-        ppu.tick(456 + 10)
+        ppu.tick(DOTS_PER_LINE)
         ppu.write(STAT, SELECT_OAM_SCAN)
         statRequests = 0
 
@@ -269,9 +269,9 @@ class PpuStatInterruptTest {
 
     @Test
     fun statWrite_enablingVBlankAfterQuirkPulse_requests() {
-        ppu.tick(100)
+        ppu.tick(DRAWING_START)
         ppu.write(STAT, SELECT_OAM_SCAN)
-        ppu.tick(144 * 456 - 100 + 10)
+        ppu.tick(V_BLANK_START - DRAWING_START)
         statRequests = 0
 
         ppu.write(STAT, SELECT_V_BLANK or SELECT_OAM_SCAN)
@@ -308,17 +308,17 @@ class PpuStatInterruptTest {
             frameListener = { turnedOffByListener.write(LCDC, LCD_OFF) },
         )
         turnedOffByListener.write(LYC, 0x00)
-        turnedOffByListener.tick(456)
+        turnedOffByListener.tick(DOTS_PER_LINE)
         turnedOffByListener.write(STAT, SELECT_LYC)
 
-        turnedOffByListener.tick(144 * 456)
+        turnedOffByListener.tick(V_BLANK_START)
 
         assertEquals(0, requests, "STAT requests with LYC = 0 selected, after the listener turned the LCD off at line 144")
     }
 
     @Test
     fun lcdOn_withLyEqualsLycAndLycSelect_requests() {
-        ppu.tick(7 * 456 + 100)
+        ppu.tick(7 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(LCDC, LCD_OFF)
         ppu.write(STAT, SELECT_LYC)
 
@@ -329,7 +329,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun lcdOn_withoutActiveSelectedSource_doesNotRequest() {
-        ppu.tick(7 * 456 + 100)
+        ppu.tick(7 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(LCDC, LCD_OFF)
         ppu.write(STAT, SELECT_H_BLANK or SELECT_V_BLANK)
 
@@ -340,7 +340,7 @@ class PpuStatInterruptTest {
 
     @Test
     fun lcdOffThenOn_withActiveOamScanSource_requestsAgain() {
-        ppu.tick(456 + 10)
+        ppu.tick(DOTS_PER_LINE)
         ppu.write(STAT, SELECT_OAM_SCAN)
         ppu.write(LCDC, LCD_OFF)
         statRequests = 0

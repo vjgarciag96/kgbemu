@@ -19,21 +19,21 @@ class PpuFrameTest {
 
     @Test
     fun frame_atStartOfLine144_isDelivered() {
-        ppu.tick(144 * 456)
+        ppu.tick(V_BLANK_START)
 
         assertEquals(1, frames.size)
     }
 
     @Test
     fun frame_beforeLine144_isNotDelivered() {
-        ppu.tick(144 * 456 - 1)
+        ppu.tick(V_BLANK_START - 1)
 
         assertEquals(0, frames.size)
     }
 
     @Test
     fun frames_overThreeFrames_areDeliveredOncePerFrame() {
-        ppu.tick(3 * 70_224)
+        ppu.tick(3 * DOTS_PER_FRAME)
 
         assertEquals(3, frames.size)
     }
@@ -42,10 +42,10 @@ class PpuFrameTest {
     fun deliveredFrame_doesNotChangeWhenLaterFramesAreDrawn() {
         ppu.write(BGP, 0x4E)
         ppu.writeSolidTile(0x8000, 3)
-        ppu.tick(144 * 456)
+        ppu.tick(V_BLANK_START)
         ppu.writeSolidTile(0x8000, 1)
 
-        ppu.tick(70_224)
+        ppu.tick(DOTS_PER_FRAME)
 
         assertEquals(
             listOf(1, 3),
@@ -58,29 +58,29 @@ class PpuFrameTest {
     fun frames_whileLcdOff_areNotDelivered() {
         ppu.write(LCDC, LCD_OFF)
 
-        ppu.tick(2 * 70_224)
+        ppu.tick(2 * DOTS_PER_FRAME)
 
         assertEquals(0, frames.size)
     }
 
     @Test
     fun frameCutShortByLcdOff_isNotDeliveredBeforeAFullFrameAfterLcdOn() {
-        ppu.tick(80 * 456)
+        ppu.tick(80 * DOTS_PER_LINE)
         ppu.write(LCDC, LCD_OFF)
         ppu.write(LCDC, LCD_ON)
 
-        ppu.tick(144 * 456 - 1)
+        ppu.tick(V_BLANK_START - 1)
 
         assertEquals(0, frames.size)
     }
 
     @Test
     fun frameAfterLcdOn_isDeliveredAtLine144() {
-        ppu.tick(80 * 456)
+        ppu.tick(80 * DOTS_PER_LINE)
         ppu.write(LCDC, LCD_OFF)
         ppu.write(LCDC, LCD_ON)
 
-        ppu.tick(144 * 456)
+        ppu.tick(V_BLANK_START)
 
         assertEquals(1, frames.size)
     }
@@ -92,7 +92,7 @@ class PpuFrameTest {
         ppu.writeTile(0x8020, TILE_C)
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x9813, 0x02)
-        ppu.tick(144 * 456)
+        ppu.tick(V_BLANK_START)
 
         val shades = listOf(frames.single().shadeAt(159, 0), frames.single().shadeAt(0, 1))
 

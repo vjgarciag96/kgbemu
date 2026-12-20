@@ -13,30 +13,30 @@ class PpuVBlankTest {
 
     @Test
     fun vBlank_atStartOfLine144_isRequested() {
-        ppu.tick(144 * 456)
+        ppu.tick(V_BLANK_START)
 
         assertEquals(1, vBlankRequests)
     }
 
     @Test
     fun vBlank_atEndOfLine143_isNotRequested() {
-        ppu.tick(144 * 456 - 1)
+        ppu.tick(V_BLANK_START - 1)
 
         assertEquals(0, vBlankRequests)
     }
 
     @Test
     fun vBlank_throughTheRestOfVBlank_isNotRequestedAgain() {
-        ppu.tick(144 * 456)
+        ppu.tick(V_BLANK_START)
 
-        ppu.tick(10 * 456 - 1)
+        ppu.tick(10 * DOTS_PER_LINE - 1)
 
         assertEquals(1, vBlankRequests)
     }
 
     @Test
     fun vBlank_overTwoFrames_isRequestedTwice() {
-        ppu.tick(2 * 70_224)
+        ppu.tick(2 * DOTS_PER_FRAME)
 
         assertEquals(2, vBlankRequests)
     }

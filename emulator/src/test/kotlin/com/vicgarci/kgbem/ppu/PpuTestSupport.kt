@@ -20,6 +20,16 @@ internal const val LCD_OFF = 0x11
 /** LCDC as after boot: LCD on, tile data at 0x8000, background on. */
 internal const val LCD_ON = 0x91
 
+// Dot timing. A line has OAM scan from dot 0, drawing (mode 3) from DRAWING_START and HBlank from
+// H_BLANK_START. Lines 144-153 are V-Blank.
+internal const val DOTS_PER_LINE = 456
+internal const val DRAWING_START = 80
+internal const val H_BLANK_START = 252
+internal const val DOTS_PER_FRAME = 154 * DOTS_PER_LINE
+
+/** The dots from the start of a frame to the start of V-Blank, at line 144. */
+internal const val V_BLANK_START = 144 * DOTS_PER_LINE
+
 internal fun Ppu.write(address: Int, value: Int) = write(address, value.toUByte())
 
 internal fun Ppu.readRegister(address: Int): Int = read(address).toInt()
