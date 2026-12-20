@@ -369,6 +369,36 @@ class MemoryBusTest {
     }
 
     @Test
+    fun requestInterrupt_vBlank_setsOnlyBit0() {
+        memoryBus.requestInterrupt(Interrupt.VBLANK)
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun requestInterrupt_stat_setsOnlyBit1() {
+        memoryBus.requestInterrupt(Interrupt.STAT)
+
+        assertEquals(0x02.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun requestInterrupt_timer_setsOnlyBit2() {
+        memoryBus.requestInterrupt(Interrupt.TIMER)
+
+        assertEquals(0x04.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
+    fun requestInterrupt_keepsOtherRequestedBits() {
+        memoryBus.writeByte(IF, 0x18.toUByte())
+
+        memoryBus.requestInterrupt(Interrupt.STAT)
+
+        assertEquals(0x1A.toUByte(), memoryBus.readByte(IF))
+    }
+
+    @Test
     fun interruptPendingMask_keepsOnlyFiveInterruptBits() {
         memoryBus.writeByte(IF, 0xFF.toUByte())
         memoryBus.writeByte(IE, 0xFF.toUByte())

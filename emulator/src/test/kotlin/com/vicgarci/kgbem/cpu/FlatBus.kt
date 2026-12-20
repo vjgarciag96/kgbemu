@@ -8,7 +8,7 @@ class FlatBus(
     private val memory: Array<UByte>,
 ) : CpuBus {
 
-    private val timer = Timer(requestInterrupt = { setInterruptFlagBit(Timer.INTERRUPT_BIT, true) })
+    private val timer = Timer(requestInterrupt = { requestInterrupt(Interrupt.TIMER) })
 
     override fun readByte(address: UShort): UByte {
         val index = address.toInt()

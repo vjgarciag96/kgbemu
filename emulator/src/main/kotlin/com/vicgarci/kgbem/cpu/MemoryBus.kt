@@ -16,7 +16,7 @@ class MemoryBus(
     private val objectAttributeMemory = Ram(OBJECT_ATTRIBUTE_MEMORY)
     private val ioRegisters = IoRegisters(
         serialListener = serialListener,
-        timer = Timer(requestInterrupt = { setInterruptFlagBit(Timer.INTERRUPT_BIT, true) }),
+        timer = Timer(requestInterrupt = { requestInterrupt(Interrupt.TIMER) }),
     )
     private val highRam = Ram(HIGH_RAM)
     private var interruptEnable: UByte = 0x00.toUByte()

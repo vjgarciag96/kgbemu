@@ -55,9 +55,6 @@ class Timer(
     }
 
     companion object {
-        /** Bit of IF and IE that the timer interrupt uses. */
-        const val INTERRUPT_BIT = 2
-
         val ADDRESSES: IntRange = 0xFF04..0xFF07
 
         private const val DIV = 0xFF04
