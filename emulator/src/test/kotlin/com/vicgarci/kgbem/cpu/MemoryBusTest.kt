@@ -342,15 +342,16 @@ class MemoryBusTest {
     fun videoRam_writtenThroughBus_isRendered() {
         val frames = mutableListOf<Frame>()
         val bus = MemoryBus(frameListener = { frames += it })
+        bus.writeByte(BGP, 0x4E.toUByte())
         bus.writeByte(0x8000.toUShort(), 0x80.toUByte())
         bus.writeByte(0x8001.toUShort(), 0x40.toUByte())
 
         bus.tick(144 * 456)
 
         assertEquals(
-            listOf(3, 3, 0),
+            listOf(3, 0, 2),
             listOf(frames.single().shadeAt(0, 0), frames.single().shadeAt(1, 0), frames.single().shadeAt(2, 0)),
-            "colours 1, 2 and 0 of tile 0 with the post-boot BGP 0xFC",
+            "colours 1, 2 and 0 of tile 0 (low bitplane byte first) with BGP 0x4E",
         )
     }
 
