@@ -23,11 +23,13 @@ class MemoryBus(
         requestStatInterrupt = { requestInterrupt(Interrupt.STAT) },
         frameListener = frameListener,
     )
+    private val oamDma = OamDma(ppu.oam, readSource = { readByte(it.toUShort()) })
     private val workRam = Ram(WORK_RAM)
     private val ioRegisters = IoRegisters(
         serialListener = serialListener,
         timer = Timer(requestInterrupt = { requestInterrupt(Interrupt.TIMER) }),
         ppu = ppu,
+        oamDma = oamDma,
     )
     private val highRam = Ram(HIGH_RAM)
     private var interruptEnable: UByte = 0x00.toUByte()
@@ -71,9 +73,15 @@ class MemoryBus(
         cartridge = Cartridge.fromRom(rom)
     }
 
+    /**
+     * The PPU runs before DMA, so a line drawn in the same instruction in which a transfer ends
+     * has no sprites, even if the transfer ended a few dots before the draw. Games run DMA in
+     * V-Blank, where no line is drawn.
+     */
     override fun tick(tCycles: Int) {
         ioRegisters.tick(tCycles)
         ppu.tick(tCycles)
+        oamDma.tick(tCycles)
     }
 
     private companion object {

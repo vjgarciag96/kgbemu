@@ -312,6 +312,29 @@ class PpuSpriteTest {
         assertEquals(listOf(1, 0, 3, 3, 3, 3, 1, 3), frame.line(y = 0), "line 0: row 0 of tile 0x01 with OBP0")
     }
 
+    // OAM DMA
+
+    @Test
+    fun lineDrawnWhileOamIsBlocked_hasNoSprites() {
+        ppu.writeSprite(0, oamY = 16, oamX = 8, tile = 0x01)
+        ppu.tick(3 * DOTS_PER_LINE)
+        ppu.oam.blocked = true
+        ppu.tick(DOTS_PER_LINE)
+        ppu.oam.blocked = false
+
+        val frame = ppu.renderFrame(frames)
+
+        assertEquals(
+            listOf(
+                listOf(3, 0, 1, 3, 3, 3, 0, 3),
+                listOf(3, 3, 3, 3, 3, 3, 3, 3),
+                listOf(3, 3, 0, 1, 0, 3, 3, 3),
+            ),
+            listOf(frame.line(y = 2), frame.line(y = 3), frame.line(y = 4)),
+            "line 2: row 2 of tile 0x01; line 3, drawn while blocked: background; line 4: row 4",
+        )
+    }
+
     private companion object {
         /** LCDC with the LCD, background and 8x8 sprites on, and tile data at 0x8000. */
         const val SPRITES_ON = 0x93

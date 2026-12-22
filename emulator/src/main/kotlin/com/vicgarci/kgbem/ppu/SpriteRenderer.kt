@@ -15,9 +15,12 @@ internal class SpriteRenderer(
     /** The columns where a sprite of the current line already has an opaque pixel. */
     private val taken = BooleanArray(Frame.WIDTH)
 
-    /** Draws the sprites of line [ly] over [framebuffer], given the line's background colour indices. */
+    /**
+     * Draws the sprites of line [ly] over [framebuffer], given the line's background colour
+     * indices. While DMA blocks OAM, hardware finds no sprites in it.
+     */
     fun drawLine(ly: Int, backgroundIndices: ByteArray, framebuffer: ByteArray) {
-        if (!registers.spritesEnabled) return
+        if (!registers.spritesEnabled || oam.blocked) return
         val count = selectSprites(ly)
         taken.fill(false)
         for (i in 0 until count) {
