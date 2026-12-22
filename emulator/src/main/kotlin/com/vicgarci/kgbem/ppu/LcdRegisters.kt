@@ -1,0 +1,38 @@
+package com.vicgarci.kgbem.ppu
+
+/**
+ * The registers a line is drawn from, and what each LCDC bit means. [Ppu] writes them, the
+ * renderers only read them. One shared instance, so that drawing a line allocates nothing.
+ */
+internal class LcdRegisters {
+
+    var lcdc = 0
+    var scy = 0
+    var scx = 0
+    var wy = 0
+    var wx = 0
+    var bgp = 0
+    var obp0 = 0
+    var obp1 = 0
+
+    val lcdOn: Boolean
+        get() = lcdc and LCDC_LCD_ENABLE != 0
+
+    /** Whether tile indices count from 0x8000, rather than being signed around 0x9000. */
+    val unsignedTileData: Boolean
+        get() = lcdc and LCDC_TILE_DATA != 0
+
+    /** The background's tile map, as an offset into VRAM. */
+    val backgroundTileMap: Int
+        get() = if (lcdc and LCDC_BG_TILE_MAP != 0) VideoRam.TILE_MAP_1 else VideoRam.TILE_MAP_0
+
+    val backgroundEnabled: Boolean
+        get() = lcdc and LCDC_BG_ENABLE != 0
+
+    private companion object {
+        const val LCDC_LCD_ENABLE = 0x80
+        const val LCDC_TILE_DATA = 0x10
+        const val LCDC_BG_TILE_MAP = 0x08
+        const val LCDC_BG_ENABLE = 0x01
+    }
+}
