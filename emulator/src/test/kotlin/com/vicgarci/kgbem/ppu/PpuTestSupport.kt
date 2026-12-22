@@ -40,6 +40,15 @@ internal fun Ppu.mode(): Int = readRegister(STAT) and 0x03
 /** The LY=LYC flag, STAT bit 2. */
 internal fun Ppu.lyEqualsLycFlag(): Boolean = readRegister(STAT) and 0x04 != 0
 
+/**
+ * Ticks one whole frame, passing the start of line 144 once from anywhere before it, and returns
+ * the frame delivered there, which must be the only one in [frames], filled by the PPU's listener.
+ */
+internal fun Ppu.renderFrame(frames: List<Frame>): Frame {
+    tick(DOTS_PER_FRAME)
+    return frames.single()
+}
+
 /** The shades of [count] pixels of line [y], starting at [x]. */
 internal fun Frame.line(y: Int, x: Int = 0, count: Int = 8): List<Int> = List(count) { shadeAt(x + it, y) }
 

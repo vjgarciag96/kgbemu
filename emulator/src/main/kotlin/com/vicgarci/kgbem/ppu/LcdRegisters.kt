@@ -18,6 +18,14 @@ internal class LcdRegisters {
     val lcdOn: Boolean
         get() = lcdc and LCDC_LCD_ENABLE != 0
 
+    /** The window's tile map, as an offset into VRAM. */
+    val windowTileMap: Int
+        get() = if (lcdc and LCDC_WINDOW_TILE_MAP != 0) VideoRam.TILE_MAP_1 else VideoRam.TILE_MAP_0
+
+    /** The window's own switch. It has no effect while [backgroundEnabled] is false. */
+    val windowEnabled: Boolean
+        get() = lcdc and LCDC_WINDOW_ENABLE != 0
+
     /** Whether tile indices count from 0x8000, rather than being signed around 0x9000. */
     val unsignedTileData: Boolean
         get() = lcdc and LCDC_TILE_DATA != 0
@@ -26,11 +34,14 @@ internal class LcdRegisters {
     val backgroundTileMap: Int
         get() = if (lcdc and LCDC_BG_TILE_MAP != 0) VideoRam.TILE_MAP_1 else VideoRam.TILE_MAP_0
 
+    /** Whether the background and the window are drawn. */
     val backgroundEnabled: Boolean
         get() = lcdc and LCDC_BG_ENABLE != 0
 
     private companion object {
         const val LCDC_LCD_ENABLE = 0x80
+        const val LCDC_WINDOW_TILE_MAP = 0x40
+        const val LCDC_WINDOW_ENABLE = 0x20
         const val LCDC_TILE_DATA = 0x10
         const val LCDC_BG_TILE_MAP = 0x08
         const val LCDC_BG_ENABLE = 0x01

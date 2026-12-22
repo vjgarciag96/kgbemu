@@ -1,7 +1,7 @@
 package com.vicgarci.kgbem.ppu
 
 /**
- * The DMG PPU: LCD timing, LCDC/STAT/SCY/SCX/LY/LYC/BGP (plus OBP0/OBP1/WY/WX as plain
+ * The DMG PPU: LCD timing, LCDC/STAT/SCY/SCX/LY/LYC/BGP/WY/WX (plus OBP0/OBP1 as plain
  * storage), VRAM and OAM, advanced in dots (T-cycles) by [tick]. A [LineRenderer] draws each line
  * at the start of its mode 3. Each completed frame goes to [frameListener] at the start of V-Blank.
  *
@@ -119,6 +119,7 @@ class Ppu(
             }
             ly < V_BLANK_FIRST_LINE -> mode = MODE_OAM_SCAN
         }
+        lineRenderer.startLine(ly)
         compareLyc()
         // Mode and LY change at the same dot, so they are evaluated together and a source handing
         // over to another leaves no low gap.
@@ -140,6 +141,7 @@ class Ppu(
             // Turning off already reset LY and the dot, so the frame restarts at line 0, dot 0.
             !wasOn && registers.lcdOn -> {
                 mode = MODE_OAM_SCAN
+                lineRenderer.startLine(ly)
                 compareLyc()
                 updateStatLine()
             }
