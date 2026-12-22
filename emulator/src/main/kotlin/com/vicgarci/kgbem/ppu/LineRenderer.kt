@@ -2,14 +2,19 @@ package com.vicgarci.kgbem.ppu
 
 /**
  * Draws the picture one line at a time into a framebuffer it reuses for every frame: the background,
- * and the window over it.
+ * the window over it, and the sprites.
  */
 internal class LineRenderer(
     private val registers: LcdRegisters,
     private val videoRam: VideoRam,
+    oam: Oam,
 ) {
 
     private val framebuffer = ByteArray(Frame.WIDTH * Frame.HEIGHT)
+    private val spriteRenderer = SpriteRenderer(registers, videoRam, oam)
+
+    /** The current line before the sprites, which need its colour indices, as shades can repeat. */
+    private val backgroundIndices = ByteArray(Frame.WIDTH)
 
     /** Whether WY has matched LY at the start of a line of this frame. */
     private var windowYReached = false
@@ -37,11 +42,22 @@ internal class LineRenderer(
      * the fine scroll then. Later changes within the line are not seen.
      */
     fun drawLine(ly: Int) {
+        if (registers.backgroundEnabled) drawBackgroundAndWindow(ly) else drawBlank(ly)
+        spriteRenderer.drawLine(ly, backgroundIndices, framebuffer)
+    }
+
+    /** A copy of the framebuffer, which later lines do not change. */
+    fun completedFrame(): Frame = Frame(framebuffer.copyOf())
+
+    /** Shade 0 whatever BGP says, and colour index 0 to the sprites. */
+    private fun drawBlank(ly: Int) {
         val lineStart = ly * Frame.WIDTH
-        if (!registers.backgroundEnabled) {
-            framebuffer.fill(0, lineStart, lineStart + Frame.WIDTH)
-            return
-        }
+        backgroundIndices.fill(0)
+        framebuffer.fill(0, lineStart, lineStart + Frame.WIDTH)
+    }
+
+    private fun drawBackgroundAndWindow(ly: Int) {
+        val lineStart = ly * Frame.WIDTH
         val windowX = if (windowYReached && registers.windowEnabled) registers.wx - WX_OFFSET else Frame.WIDTH
         val bgY = (ly + registers.scy) and 0xFF
         for (x in 0 until Frame.WIDTH) {
@@ -50,13 +66,11 @@ internal class LineRenderer(
             } else {
                 mapPixel(registers.backgroundTileMap, (x + registers.scx) and 0xFF, bgY)
             }
-            framebuffer[lineStart + x] = ((registers.bgp ushr (colorIndex * 2)) and 3).toByte()
+            backgroundIndices[x] = colorIndex.toByte()
+            framebuffer[lineStart + x] = shade(registers.bgp, colorIndex)
         }
         if (windowX < Frame.WIDTH) windowRow++
     }
-
-    /** A copy of the framebuffer, which later lines do not change. */
-    fun completedFrame(): Frame = Frame(framebuffer.copyOf())
 
     /** The colour index of pixel [x], [y] (0-255) of the 256 x 256 picture [tileMap] describes. */
     private fun mapPixel(tileMap: Int, x: Int, y: Int): Int {

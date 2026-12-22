@@ -1,7 +1,7 @@
 package com.vicgarci.kgbem.ppu
 
 /**
- * Tiles and helpers for building VRAM by hand. A tile is 8 rows of 8 colour indices, '0' to '3',
+ * Tiles, palettes and helpers for building VRAM and OAM by hand. A tile is 8 rows of 8 colour indices, '0' to '3',
  * leftmost pixel first.
  *
  * Every row of the tiles below uses all four indices, is not a palindrome and does not repeat
@@ -46,6 +46,12 @@ object VramFixtures {
     /** Maps colour index i to a distinct shade, not the identity, the reversal or a fixed point: 0->2, 1->3, 2->0, 3->1. */
     const val BGP_NO_FIXED_POINT = 0x4E
 
+    /** Maps 0->2, 1->0, 2->1, 3->3: indices 1-3 give other shades than in BGP_NO_FIXED_POINT and OBP1_DISTINCT. */
+    const val OBP0_DISTINCT = 0xD2
+
+    /** Maps 0->2, 1->1, 2->3, 3->0: indices 1-3 give other shades than in BGP_NO_FIXED_POINT and OBP0_DISTINCT. */
+    const val OBP1_DISTINCT = 0x36
+
     /** Writes [rows] as one tile at [address]: per row, the low bitplane byte, then the high one. */
     fun Ppu.writeTile(address: Int, rows: List<String>) {
         rows.forEachIndexed { row, pixels ->
@@ -64,6 +70,13 @@ object VramFixtures {
     /** Fills a tile with one colour index on every pixel. */
     fun Ppu.writeSolidTile(address: Int, colorIndex: Int) {
         writeTile(address, List(8) { colorIndex.toString().repeat(8) })
+    }
+
+    /** Writes one OAM entry. [oamY] and [oamX] are the raw bytes: the screen position plus 16 and plus 8. */
+    fun Ppu.writeSprite(index: Int, oamY: Int, oamX: Int, tile: Int, flags: Int = 0x00) {
+        listOf(oamY, oamX, tile, flags).forEachIndexed { offset, value ->
+            oam.write(0xFE00 + index * 4 + offset, value.toUByte())
+        }
     }
 
     fun Ppu.writeTileMapEntry(address: Int, tileIndex: Int) {

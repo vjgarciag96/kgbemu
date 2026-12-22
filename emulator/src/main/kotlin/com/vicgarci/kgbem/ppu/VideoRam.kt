@@ -19,7 +19,10 @@ internal class VideoRam {
         return bytes[tileMap + row * TILE_MAP_WIDTH + column].toInt() and 0xFF
     }
 
-    /** The colour index (0-3) of pixel [x], [y] of the tile at [tile]. */
+    /**
+     * The colour index (0-3) of pixel [x], [y] of the tile at [tile]. A [y] of 8-15 is in the tile
+     * after it, as in an 8x16 sprite.
+     */
     fun colorIndex(tile: Int, x: Int, y: Int): Int {
         val low = bytes[tile + y * BYTES_PER_TILE_ROW].toInt()
         val high = bytes[tile + y * BYTES_PER_TILE_ROW + 1].toInt()

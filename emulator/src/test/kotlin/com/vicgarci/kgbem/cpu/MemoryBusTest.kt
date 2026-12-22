@@ -356,6 +356,29 @@ class MemoryBusTest {
     }
 
     @Test
+    fun sprite_writtenThroughBus_isRendered() {
+        val frames = mutableListOf<Frame>()
+        val bus = MemoryBus(frameListener = { frames += it })
+        bus.writeByte(LCDC, 0x93.toUByte())
+        bus.writeByte(OBP0, 0xD2.toUByte())
+        bus.writeByte(0x8010.toUShort(), 0x80.toUByte())
+        bus.writeByte(0x8011.toUShort(), 0x40.toUByte())
+        bus.writeByte(0xFE00.toUShort(), 0x10.toUByte())
+        bus.writeByte(0xFE01.toUShort(), 0x0A.toUByte())
+        bus.writeByte(0xFE02.toUShort(), 0x01.toUByte())
+        bus.writeByte(0xFE03.toUShort(), 0x40.toUByte())
+        bus.writeByte(BGP, 0xFF.toUByte())
+
+        bus.tick(144 * 456)
+
+        assertEquals(
+            listOf(3, 0, 1, 3),
+            frames.single().let { listOf(it.shadeAt(1, 7), it.shadeAt(2, 7), it.shadeAt(3, 7), it.shadeAt(4, 7)) },
+            "line 7 from x = 1: background, colours 1 and 2 of tile 1 flipped vertically, background",
+        )
+    }
+
+    @Test
     fun scy_roundTrips() = assertRoundTrips(0xFF42)
 
     @Test
@@ -582,6 +605,7 @@ class MemoryBusTest {
         val STAT = 0xFF41.toUShort()
         val LY = 0xFF44.toUShort()
         val BGP = 0xFF47.toUShort()
+        val OBP0 = 0xFF48.toUShort()
         val KEY1 = 0xFF4D.toUShort()
         val IE = 0xFFFF.toUShort()
     }
