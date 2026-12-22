@@ -31,7 +31,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x9801, 0x81)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(3, 2, 0, 1, 0, 1, 0, 2, 3, 2, 0, 2, 2, 3, 1, 3),
@@ -49,7 +49,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x00)
         ppu.writeTileMapEntry(0x9801, 0x80)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(3, 2, 0, 1, 0, 1, 0, 2, 3, 1, 0, 3, 3, 2, 2, 2),
@@ -65,7 +65,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x9C00, 0x02)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(listOf(3, 2, 0, 1, 0, 1, 0, 2), frame.line(y = 3), "row 3 of tile 0x01")
     }
@@ -78,7 +78,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x9C00, 0x02)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(listOf(3, 2, 0, 2, 2, 3, 1, 3), frame.line(y = 3), "row 3 of tile 0x02")
     }
@@ -91,7 +91,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x9801, 0x02)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(2, 0, 2, 3, 2, 1, 3, 0),
@@ -106,7 +106,7 @@ class PpuBackgroundTest {
         ppu.writeTile(0x8010, TILE_A)
         ppu.writeTileMapEntry(0x9800, 0x01)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(listOf(3, 2, 0, 1, 0, 1, 0, 2), frame.line(y = 0), "line 0: row 3 of tile 0x01")
     }
@@ -119,7 +119,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x9820, 0x02)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(listOf(3, 2, 1, 3, 0, 0, 2, 3), frame.line(y = 5), "line 5: row 0 of tile 0x02")
     }
@@ -132,7 +132,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x981F, 0x02)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(0, 2, 3, 0, 3, 1, 2, 2),
@@ -149,7 +149,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9800, 0x01)
         ppu.writeTileMapEntry(0x9BE0, 0x02)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(listOf(3, 3, 1, 3, 3, 1, 0, 2), listOf(0, 3, 1, 2, 2, 2, 0, 2)),
@@ -168,7 +168,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9802, 0x02)
         ppu.writeTileMapEntry(0x9803, 0x03)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(2, 3, 0, 1),
@@ -188,7 +188,7 @@ class PpuBackgroundTest {
         ppu.writeTileMapEntry(0x9802, 0x02)
         ppu.writeTileMapEntry(0x9803, 0x03)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(3, 2, 1, 0),
@@ -204,7 +204,7 @@ class PpuBackgroundTest {
         frames.clear()
         ppu.write(LCDC, 0x90)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(setOf(0), frame.distinctShades(), "shades with LCDC bit 0 clear, after a frame of tile 0x00 drawn with BGP 0x4E")
     }
@@ -218,7 +218,7 @@ class PpuBackgroundTest {
         ppu.tick(10 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(SCX, 0x03)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(listOf(2, 3, 0, 2, 2, 2, 3, 1), frame.line(y = 10), "line 10: row 2 of tile 0x01, unscrolled")
     }
@@ -232,7 +232,7 @@ class PpuBackgroundTest {
         ppu.tick(10 * DOTS_PER_LINE + DRAWING_START)
         ppu.write(SCX, 0x03)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(1, 0, 1, 0, 2, 3, 2, 0),
@@ -250,18 +250,12 @@ class PpuBackgroundTest {
         ppu.tick(10 * DOTS_PER_LINE + DRAWING_START - 1)
         ppu.write(SCX, 0x03)
 
-        val frame = renderFrame()
+        val frame = ppu.renderFrame(frames)
 
         assertEquals(
             listOf(2, 2, 2, 3, 1, 3, 1, 3),
             frame.line(y = 10),
             "line 10: pixels 3-7 of row 2 of tile 0x01, then 0-2 of tile 0x02",
         )
-    }
-
-    /** Ticks one whole frame, passing the start of line 144 once from anywhere before it, and returns the frame delivered there. */
-    private fun renderFrame(): Frame {
-        ppu.tick(DOTS_PER_FRAME)
-        return frames.single()
     }
 }

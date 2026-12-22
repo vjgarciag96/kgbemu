@@ -2,11 +2,12 @@ package com.vicgarci.kgbem.cpu
 
 import com.vicgarci.kgbem.cartridge.Cartridge
 import com.vicgarci.kgbem.ppu.FrameListener
+import com.vicgarci.kgbem.ppu.Oam
 import com.vicgarci.kgbem.ppu.Ppu
 
 /**
- * The DMG memory map: routes each address to the cartridge, the PPU's VRAM, a RAM region, the
- * I/O registers or IE. Until a ROM is loaded, the cartridge areas read 0xFF and ignore writes.
+ * The DMG memory map: routes each address to the cartridge, the PPU's VRAM or OAM, a RAM region,
+ * the I/O registers or IE. Until a ROM is loaded, the cartridge areas read 0xFF and ignore writes.
  *
  * The PPU starts as the boot ROM leaves it, with the LCD on, and hands each frame it completes
  * to [frameListener].
@@ -22,12 +23,13 @@ class MemoryBus(
         requestStatInterrupt = { requestInterrupt(Interrupt.STAT) },
         frameListener = frameListener,
     )
+    private val oamDma = OamDma(ppu.oam, readSource = { readByte(it.toUShort()) })
     private val workRam = Ram(WORK_RAM)
-    private val objectAttributeMemory = Ram(OBJECT_ATTRIBUTE_MEMORY)
     private val ioRegisters = IoRegisters(
         serialListener = serialListener,
         timer = Timer(requestInterrupt = { requestInterrupt(Interrupt.TIMER) }),
         ppu = ppu,
+        oamDma = oamDma,
     )
     private val highRam = Ram(HIGH_RAM)
     private var interruptEnable: UByte = 0x00.toUByte()
@@ -39,7 +41,7 @@ class MemoryBus(
             in EXTERNAL_RAM -> cartridge?.readRam(address) ?: OPEN_BUS
             in WORK_RAM -> workRam.read(index)
             in ECHO_RAM -> workRam.read(index - ECHO_OFFSET)
-            in OBJECT_ATTRIBUTE_MEMORY -> objectAttributeMemory.read(index)
+            in Oam.ADDRESSES -> ppu.oam.read(index)
             in UNUSABLE -> OPEN_BUS
             in IoRegisters.ADDRESSES -> ioRegisters.read(index)
             in HIGH_RAM -> highRam.read(index)
@@ -54,7 +56,7 @@ class MemoryBus(
             in EXTERNAL_RAM -> cartridge?.writeRam(address, value)
             in WORK_RAM -> workRam.write(index, value)
             in ECHO_RAM -> workRam.write(index - ECHO_OFFSET, value)
-            in OBJECT_ATTRIBUTE_MEMORY -> objectAttributeMemory.write(index, value)
+            in Oam.ADDRESSES -> ppu.oam.write(index, value)
             in UNUSABLE -> Unit
             in IoRegisters.ADDRESSES -> ioRegisters.write(index, value)
             in HIGH_RAM -> highRam.write(index, value)
@@ -71,9 +73,15 @@ class MemoryBus(
         cartridge = Cartridge.fromRom(rom)
     }
 
+    /**
+     * The PPU runs before DMA, so a line drawn in the same instruction in which a transfer ends
+     * has no sprites, even if the transfer ended a few dots before the draw. Games run DMA in
+     * V-Blank, where no line is drawn.
+     */
     override fun tick(tCycles: Int) {
         ioRegisters.tick(tCycles)
         ppu.tick(tCycles)
+        oamDma.tick(tCycles)
     }
 
     private companion object {
@@ -81,7 +89,6 @@ class MemoryBus(
         val EXTERNAL_RAM = 0xA000..0xBFFF
         val WORK_RAM = 0xC000..0xDFFF
         val ECHO_RAM = 0xE000..0xFDFF
-        val OBJECT_ATTRIBUTE_MEMORY = 0xFE00..0xFE9F
         val UNUSABLE = 0xFEA0..0xFEFF
         val HIGH_RAM = 0xFF80..0xFFFE
         const val ECHO_OFFSET = 0x2000

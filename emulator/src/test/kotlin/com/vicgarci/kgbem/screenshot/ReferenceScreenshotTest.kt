@@ -1,9 +1,11 @@
-package com.vicgarci.kgbem.blargg
+package com.vicgarci.kgbem.screenshot
 
+import com.vicgarci.kgbem.ppu.Frame
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -43,7 +45,35 @@ class ReferenceScreenshotTest {
         assertEquals("Fixture error: short.png is 160x143, not 160x144", error.message)
     }
 
+    @Test
+    fun assertMatches_withAnIdenticalFrame_passes() {
+        val screenshot = ReferenceScreenshot.decode(png(160, 144, mapOf(Pixel(5, 2) to 0x555555)), "dot.png")
+
+        screenshot.assertMatches(frame(mapOf(Pixel(5, 2) to 2)))
+    }
+
+    @Test
+    fun assertMatches_withDifferingPixels_failsWithTheirCountAndTheFirst() {
+        val screenshot = ReferenceScreenshot.decode(png(160, 144, mapOf(Pixel(5, 2) to 0x555555)), "dot.png")
+
+        val error = assertFailsWith<AssertionError> {
+            screenshot.assertMatches(frame(mapOf(Pixel(5, 2) to 1, Pixel(159, 143) to 3)))
+        }
+
+        assertContains(
+            error.message.orEmpty(),
+            "2 pixels differ from the reference screenshot; first at (5, 2): expected shade 2, got 1",
+        )
+    }
+
     private data class Pixel(val x: Int, val y: Int)
+
+    /** A frame of shade 0 with [pixels] set to the given shades. */
+    private fun frame(pixels: Map<Pixel, Int>): Frame {
+        val shades = ByteArray(Frame.WIDTH * Frame.HEIGHT)
+        pixels.forEach { (pixel, shade) -> shades[pixel.y * Frame.WIDTH + pixel.x] = shade.toByte() }
+        return Frame(shades)
+    }
 
     /** A white PNG of [width] x [height] with [pixels] set to the given RGB colours. */
     private fun png(width: Int, height: Int, pixels: Map<Pixel, Int>): ByteArray {

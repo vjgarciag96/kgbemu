@@ -356,6 +356,29 @@ class MemoryBusTest {
     }
 
     @Test
+    fun sprite_writtenThroughBus_isRendered() {
+        val frames = mutableListOf<Frame>()
+        val bus = MemoryBus(frameListener = { frames += it })
+        bus.writeByte(LCDC, 0x93.toUByte())
+        bus.writeByte(OBP0, 0xD2.toUByte())
+        bus.writeByte(0x8010.toUShort(), 0x80.toUByte())
+        bus.writeByte(0x8011.toUShort(), 0x40.toUByte())
+        bus.writeByte(0xFE00.toUShort(), 0x10.toUByte())
+        bus.writeByte(0xFE01.toUShort(), 0x0A.toUByte())
+        bus.writeByte(0xFE02.toUShort(), 0x01.toUByte())
+        bus.writeByte(0xFE03.toUShort(), 0x40.toUByte())
+        bus.writeByte(BGP, 0xFF.toUByte())
+
+        bus.tick(144 * 456)
+
+        assertEquals(
+            listOf(3, 0, 1, 3),
+            frames.single().let { listOf(it.shadeAt(1, 7), it.shadeAt(2, 7), it.shadeAt(3, 7), it.shadeAt(4, 7)) },
+            "line 7 from x = 1: background, colours 1 and 2 of tile 1 flipped vertically, background",
+        )
+    }
+
+    @Test
     fun scy_roundTrips() = assertRoundTrips(0xFF42)
 
     @Test
@@ -381,6 +404,145 @@ class MemoryBusTest {
 
     @Test
     fun register_justBeforeLy_roundTrips() = assertRoundTrips(0xFF43)
+
+    // OAM DMA
+
+    @Test
+    fun dma_postBoot_readsFF() {
+        assertEquals(0xFF.toUByte(), memoryBus.readByte(DMA))
+    }
+
+    @Test
+    fun dma_fromRom_copies160Bytes() {
+        val rom = TestRom.build().also { it.writeDmaBytes(0x1200) }
+        memoryBus.loadRom(rom)
+
+        runDma(page = 0x12)
+
+        assertEquals(DMA_BYTES, readOam())
+    }
+
+    @Test
+    fun dma_fromVideoRam_copies160Bytes() {
+        writeDmaBytes(0x8000)
+
+        runDma(page = 0x80)
+
+        assertEquals(DMA_BYTES, readOam())
+    }
+
+    @Test
+    fun dma_fromCartridgeRam_copies160Bytes() {
+        memoryBus.loadRom(TestRom.build(type = 0x03, ramSizeCode = 0x02))
+        memoryBus.writeByte(0x0000.toUShort(), 0x0A.toUByte())
+        writeDmaBytes(0xA000)
+
+        runDma(page = 0xA0)
+
+        assertEquals(DMA_BYTES, readOam())
+    }
+
+    @Test
+    fun dma_fromWorkRam_copies160Bytes() {
+        writeDmaBytes(0xC100)
+
+        runDma(page = 0xC1)
+
+        assertEquals(DMA_BYTES, readOam())
+    }
+
+    @Test
+    fun dma_fromPageFE_copiesWorkRamAtDE00() {
+        writeDmaBytes(0xDE00)
+
+        runDma(page = 0xFE)
+
+        assertEquals(DMA_BYTES, readOam())
+    }
+
+    @Test
+    fun dma_fromPageFF_copiesWorkRamAtDF00() {
+        writeDmaBytes(0xDF00)
+
+        runDma(page = 0xFF)
+
+        assertEquals(DMA_BYTES, readOam())
+    }
+
+    @Test
+    fun oamWrite_duringDma_isIgnored() {
+        writeDmaBytes(0xC100)
+        memoryBus.writeByte(DMA, 0xC1.toUByte())
+        memoryBus.tick(WRITING_INSTRUCTION_T_CYCLES)
+        memoryBus.writeByte(0xFE00.toUShort(), 0x42.toUByte())
+
+        memoryBus.tick(DMA_T_CYCLES)
+
+        assertEquals(0x01.toUByte(), memoryBus.readByte(0xFE00.toUShort()), "the byte DMA copied")
+    }
+
+    @Test
+    fun oamWrite_afterDma_isStored() {
+        writeDmaBytes(0xC100)
+        runDma(page = 0xC1)
+
+        memoryBus.writeByte(0xFE00.toUShort(), 0x42.toUByte())
+
+        assertEquals(0x42.toUByte(), memoryBus.readByte(0xFE00.toUShort()))
+    }
+
+    @Test
+    fun duringDma_onlyOamIsBlocked() {
+        memoryBus.loadRom(TestRom.build(type = 0x00).also { it[0x0000] = 0x31 })
+        memoryBus.writeByte(0x8000.toUShort(), 0x32.toUByte())
+        memoryBus.writeByte(0xC000.toUShort(), 0x33.toUByte())
+        memoryBus.writeByte(0xFF80.toUShort(), 0x34.toUByte())
+        memoryBus.writeByte(DMA, 0xC1.toUByte())
+        memoryBus.tick(WRITING_INSTRUCTION_T_CYCLES)
+
+        val values = listOf(0x0000, 0x8000, 0xC000, 0xFF80, 0xFE00).map { memoryBus.readByte(it.toUShort()) }
+
+        assertEquals(
+            listOf(0x31, 0x32, 0x33, 0x34, 0xFF).map { it.toUByte() },
+            values,
+            "ROM, VRAM, work RAM and high RAM as written, and OAM blocked",
+        )
+    }
+
+    @Test
+    fun dma_withLcdOff_finishes() {
+        memoryBus.writeByte(LCDC, 0x11.toUByte())
+        writeDmaBytes(0xC100)
+
+        runDma(page = 0xC1)
+
+        assertEquals(DMA_BYTES, readOam())
+    }
+
+    @Test
+    fun linesDrawnDuringDma_haveNoSprites() {
+        val frames = mutableListOf<Frame>()
+        val bus = MemoryBus(frameListener = { frames += it })
+        bus.writeByte(LCDC, 0x93.toUByte())
+        bus.writeByte(OBP0, 0xFF.toUByte())
+        (0x8010..0x801F).forEach { bus.writeByte(it.toUShort(), 0xFF.toUByte()) }
+        listOf(0x10, 0x08, 0x01, 0x00).forEachIndexed { index, value ->
+            bus.writeByte((0xFE00 + index).toUShort(), value.toUByte())
+            bus.writeByte((0xC100 + index).toUShort(), value.toUByte())
+        }
+        bus.tick(2 * 456)
+        bus.writeByte(DMA, 0xC1.toUByte())
+        bus.tick(WRITING_INSTRUCTION_T_CYCLES)
+        bus.tick(DMA_T_CYCLES)
+
+        bus.tick(144 * 456)
+
+        assertEquals(
+            listOf(3, 0, 0, 3),
+            frames.single().let { listOf(it.shadeAt(0, 1), it.shadeAt(0, 2), it.shadeAt(0, 3), it.shadeAt(0, 4)) },
+            "lines 1-4 of a black sprite, with DMA from the start of line 2 to dot 196 of line 3",
+        )
+    }
 
     // KEY1 (CGB only)
 
@@ -560,6 +722,19 @@ class MemoryBusTest {
         assertEquals(0x00.toUByte(), memoryBus.readByte(IF))
     }
 
+    private fun writeDmaBytes(start: Int) {
+        DMA_BYTES.forEachIndexed { index, value -> memoryBus.writeByte((start + index).toUShort(), value) }
+    }
+
+    /** Starts a transfer from [page] and runs it to its end. */
+    private fun runDma(page: Int) {
+        memoryBus.writeByte(DMA, page.toUByte())
+        memoryBus.tick(WRITING_INSTRUCTION_T_CYCLES)
+        memoryBus.tick(DMA_T_CYCLES)
+    }
+
+    private fun readOam(): List<UByte> = (0xFE00..0xFE9F).map { memoryBus.readByte(it.toUShort()) }
+
     private fun assertRoundTrips(address: Int) {
         memoryBus.writeByte(address.toUShort(), 0x42.toUByte())
 
@@ -581,7 +756,9 @@ class MemoryBusTest {
         val LCDC = 0xFF40.toUShort()
         val STAT = 0xFF41.toUShort()
         val LY = 0xFF44.toUShort()
+        val DMA = 0xFF46.toUShort()
         val BGP = 0xFF47.toUShort()
+        val OBP0 = 0xFF48.toUShort()
         val KEY1 = 0xFF4D.toUShort()
         val IE = 0xFFFF.toUShort()
     }

@@ -1,8 +1,9 @@
-package com.vicgarci.kgbem.blargg
+package com.vicgarci.kgbem.screenshot
 
 import com.vicgarci.kgbem.ppu.Frame
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
+import kotlin.test.assertEquals
 
 /**
  * A reference screenshot as DMG shades 0 (white) to 3 (black), decoded from a PNG in the DMG
@@ -14,8 +15,14 @@ class ReferenceScreenshot private constructor(
 
     fun shadeAt(x: Int, y: Int): Int = shades[y][x]
 
+    /** Fails with the number of differing pixels and the first of them, unless [frame] is identical. */
+    fun assertMatches(frame: Frame) {
+        val comparison = compareWith(frame)
+        assertEquals(0, comparison.differingPixels, comparison.toString())
+    }
+
     /** Compares every pixel of [frame] with this screenshot, in row-major order. */
-    fun compareWith(frame: Frame): Comparison {
+    private fun compareWith(frame: Frame): Comparison {
         var differingPixels = 0
         var firstDifference: String? = null
         for (y in 0 until Frame.HEIGHT) {
@@ -32,7 +39,7 @@ class ReferenceScreenshot private constructor(
         return Comparison(differingPixels, firstDifference)
     }
 
-    data class Comparison(
+    private data class Comparison(
         val differingPixels: Int,
         val firstDifference: String?,
     ) {

@@ -1,5 +1,8 @@
 package com.vicgarci.kgbem.blargg
 
+import com.vicgarci.kgbem.cartridge.TestPrograms.LCD_OFF
+import com.vicgarci.kgbem.cartridge.TestPrograms.LOOP
+import com.vicgarci.kgbem.cartridge.TestPrograms.WAIT_FOR_V_BLANK
 import com.vicgarci.kgbem.cartridge.TestRom
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -55,23 +58,11 @@ class BlarggRomRunnerTest {
         assertEquals(false, result.stepLimitHit, "a failed run stops without waiting for frames: $result")
     }
 
-    private fun rom(program: List<Int>): ByteArray {
-        val bytes = (WAIT_FOR_V_BLANK + program).map { it.toByte() }.toByteArray()
-        return TestRom.build().also { bytes.copyInto(it, destinationOffset = 0x0100) }
-    }
+    private fun rom(program: List<Int>): ByteArray = TestRom.withProgram(WAIT_FOR_V_BLANK + program)
 
     private companion object {
-        /** LDH A,(LY); CP 0x90; JR NZ,-6. */
-        val WAIT_FOR_V_BLANK = listOf(0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA)
-
         /** For each letter: LD A,c; LDH (SB),A; LD A,0x81; LDH (SC),A. */
         fun print(text: String): List<Int> =
             text.flatMap { char -> listOf(0x3E, char.code, 0xE0, 0x01, 0x3E, 0x81, 0xE0, 0x02) }
-
-        /** LD A,0x00; LDH (LCDC),A. */
-        val LCD_OFF = listOf(0x3E, 0x00, 0xE0, 0x40)
-
-        /** JR -2. */
-        val LOOP = listOf(0x18, 0xFE)
     }
 }

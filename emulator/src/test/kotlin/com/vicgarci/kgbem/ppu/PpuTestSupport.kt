@@ -20,6 +20,9 @@ internal const val LCD_OFF = 0x11
 /** LCDC as after boot: LCD on, tile data at 0x8000, background on. */
 internal const val LCD_ON = 0x91
 
+/** [LCD_ON] with 8x8 sprites on. */
+internal const val SPRITES_ON = 0x93
+
 // Dot timing. A line has OAM scan from dot 0, drawing (mode 3) from DRAWING_START and HBlank from
 // H_BLANK_START. Lines 144-153 are V-Blank.
 internal const val DOTS_PER_LINE = 456
@@ -39,6 +42,15 @@ internal fun Ppu.mode(): Int = readRegister(STAT) and 0x03
 
 /** The LY=LYC flag, STAT bit 2. */
 internal fun Ppu.lyEqualsLycFlag(): Boolean = readRegister(STAT) and 0x04 != 0
+
+/**
+ * Ticks one whole frame, passing the start of line 144 once from anywhere before it, and returns
+ * the frame delivered there, which must be the only one in [frames], filled by the PPU's listener.
+ */
+internal fun Ppu.renderFrame(frames: List<Frame>): Frame {
+    tick(DOTS_PER_FRAME)
+    return frames.single()
+}
 
 /** The shades of [count] pixels of line [y], starting at [x]. */
 internal fun Frame.line(y: Int, x: Int = 0, count: Int = 8): List<Int> = List(count) { shadeAt(x + it, y) }

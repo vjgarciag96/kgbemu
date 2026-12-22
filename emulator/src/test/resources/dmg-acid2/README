@@ -1,0 +1,7 @@
+dmg-acid2 by Matt Currie (MIT, see LICENSE): a ROM that draws a face with the background, window
+and sprites, and gets it wrong if the PPU misses a rule. Copied unchanged from version v1.0 of
+https://github.com/mattcurrie/dmg-acid2:
+- dmg-acid2.gb: the release asset at
+  https://github.com/mattcurrie/dmg-acid2/releases/tag/v1.0
+- reference-dmg.png: img/reference-dmg.png at tag v1.0, the expected screen on a DMG. The tests
+  read its four greys as shades 0 (white) to 3 (black).

@@ -2,6 +2,11 @@ Mooneye Test Suite ROMs (MIT, see LICENSE), copied unchanged from the prebuilt a
 mts-20260714-0944-31510e1.tar.gz at https://gekkio.fi/files/mooneye-test-suite/.
 Included:
 - emulator-only/mbc1, without multicart_rom_8Mb (MBC1M is not supported).
+- acceptance/bits: mem_oam.
+- acceptance/oam_dma: basic and reg_read. sources-GS needs an MBC5 cartridge.
+- acceptance: oam_dma_timing and oam_dma_restart. oam_dma_start needs sub-instruction timing.
 - acceptance/ppu: stat_irq_blocking, vblank_stat_intr-GS, intr_1_2_timing-GS and
   intr_2_0_timing. The other acceptance/ppu ROMs need behaviour the PPU does not model yet
   (variable mode 3 length, the first line after LCD on, sub-instruction timing).
+- manual-only: sprite_priority. It reports only through its picture, which is compared with
+  sprite_priority-dmg.png; that image is not Mooneye's (see sprite_priority-dmg.txt).

@@ -3,14 +3,15 @@ package com.vicgarci.kgbem.cpu
 import com.vicgarci.kgbem.ppu.Ppu
 
 /**
- * The I/O registers at 0xFF00-0xFF7F. The [timer] and the [ppu] serve their own registers, a write
- * starting a serial transfer delivers SB to [serialListener], and the CGB-only KEY1 reads 0xFF as
- * on a DMG. Every other register, IF and DMA included, is plain storage.
+ * The I/O registers at 0xFF00-0xFF7F. The [timer], the [ppu] and [oamDma] serve their own registers,
+ * a write starting a serial transfer delivers SB to [serialListener], and the CGB-only KEY1 reads
+ * 0xFF as on a DMG. Every other register, IF included, is plain storage.
  */
 internal class IoRegisters(
     private val serialListener: SerialListener?,
     private val timer: Timer,
     private val ppu: Ppu,
+    private val oamDma: OamDma,
 ) {
 
     private val registers = Ram(ADDRESSES)
@@ -19,6 +20,7 @@ internal class IoRegisters(
         return when (address) {
             in Timer.ADDRESSES -> timer.read(address.toUShort())
             in Ppu.ADDRESSES -> ppu.read(address)
+            in OamDma.ADDRESSES -> oamDma.read(address)
             // Software tells a DMG from a CGB by KEY1 reading 0xFF (no speed switch).
             KEY1 -> UNMAPPED
             else -> registers.read(address)
@@ -29,6 +31,7 @@ internal class IoRegisters(
         when (address) {
             in Timer.ADDRESSES -> timer.write(address.toUShort(), value)
             in Ppu.ADDRESSES -> ppu.write(address, value)
+            in OamDma.ADDRESSES -> oamDma.write(address, value)
             SERIAL_CONTROL -> writeSerialControl(value)
             else -> registers.write(address, value)
         }
