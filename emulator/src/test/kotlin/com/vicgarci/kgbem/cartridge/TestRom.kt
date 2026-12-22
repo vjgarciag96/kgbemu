@@ -17,4 +17,11 @@ object TestRom {
         rom[0x0149] = ramSizeCode.toByte()
         return rom
     }
+
+    /** A ROM that runs [program], given as opcodes and operands, from the entry point 0x0100. */
+    fun withProgram(program: List<Int>): ByteArray {
+        val rom = build()
+        program.forEachIndexed { index, byte -> rom[0x0100 + index] = byte.toByte() }
+        return rom
+    }
 }
