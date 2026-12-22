@@ -336,10 +336,7 @@ class PpuSpriteTest {
     }
 
     private companion object {
-        /** LCDC with the LCD, background and 8x8 sprites on, and tile data at 0x8000. */
-        const val SPRITES_ON = 0x93
-
-        /** The same with 8x16 sprites. */
+        /** [SPRITES_ON] with 8x16 sprites. */
         const val TALL_SPRITES_ON = 0x97
     }
 }

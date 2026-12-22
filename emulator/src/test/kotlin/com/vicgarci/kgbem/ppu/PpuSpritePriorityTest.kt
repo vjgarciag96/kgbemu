@@ -237,9 +237,6 @@ class PpuSpritePriorityTest {
     }
 
     private companion object {
-        /** LCDC with the LCD, background and 8x8 sprites on, and tile data at 0x8000. */
-        const val SPRITES_ON = 0x93
-
         val STRIPES = List(8) { "01230123" }
 
         /** Opaque, and a different shade from [STRIPES] at every pixel. */
