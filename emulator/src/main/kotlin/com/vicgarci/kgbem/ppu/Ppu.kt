@@ -2,8 +2,8 @@ package com.vicgarci.kgbem.ppu
 
 /**
  * The DMG PPU: LCD timing, LCDC/STAT/SCY/SCX/LY/LYC/BGP (plus OBP0/OBP1/WY/WX as plain
- * storage) and VRAM, advanced in dots (T-cycles) by [tick]. A [LineRenderer] draws each line at
- * the start of its mode 3. Each completed frame goes to [frameListener] at the start of V-Blank.
+ * storage), VRAM and OAM, advanced in dots (T-cycles) by [tick]. A [LineRenderer] draws each line
+ * at the start of its mode 3. Each completed frame goes to [frameListener] at the start of V-Blank.
  *
  * A new instance is in the power-on state: every register 0, so the LCD is off.
  */
@@ -15,6 +15,7 @@ class Ppu(
 
     private val registers = LcdRegisters()
     private val videoRam = VideoRam()
+    internal val oam = Oam()
     private val lineRenderer = LineRenderer(registers, videoRam)
 
     private var statSelects = 0
