@@ -74,9 +74,9 @@ class PpuWindowTest {
         val frame = ppu.renderFrame(frames)
 
         assertEquals(
-            listOf(2, 2, 0, 2, 3, 2, 1, 3),
-            frame.line(y = 0),
-            "line 0: pixels 4-7 of window tile 0x01, then 0-3 of tile 0x02",
+            listOf(listOf(2, 2, 0, 2, 3, 2, 1, 3), listOf(3, 2, 0, 3, 1, 0, 0, 3)),
+            listOf(frame.line(y = 0), frame.line(y = 1)),
+            "lines 0 and 1: rows 0 and 1, pixels 4-7 of window tile 0x01, then 0-3 of tile 0x02",
         )
     }
 
@@ -88,9 +88,9 @@ class PpuWindowTest {
         val frame = ppu.renderFrame(frames)
 
         assertEquals(
-            listOf(2, 2, 2, 0),
-            frame.line(y = 0, x = 156, count = 4),
-            "line 0 from x = 156: background, then pixel 0 of window tile 0x01 at x = 159",
+            listOf(listOf(2, 2, 2, 0), listOf(2, 2, 2, 3)),
+            listOf(frame.line(y = 0, x = 156, count = 4), frame.line(y = 3, x = 156, count = 4)),
+            "lines 0 and 3 from x = 156: background, then pixel 0 of window tile 0x01's row at x = 159",
         )
     }
 
@@ -178,7 +178,8 @@ class PpuWindowTest {
     }
 
     @Test
-    fun wyChangedLaterInTheFrame_keepsTheWindowOn() {
+    fun wyChangedLaterInTheFrame_leavesTheWindowAsItWas() {
+        ppu.writeTileMapEntry(0x9D40, 0x03)
         ppu.write(WY, 20)
         ppu.write(LCDC, WINDOW_ON)
         ppu.tick(21 * DOTS_PER_LINE)
@@ -186,7 +187,11 @@ class PpuWindowTest {
 
         val frame = ppu.renderFrame(frames)
 
-        assertEquals(listOf(2, 3, 0, 2, 2, 2, 3, 1), frame.line(y = 22), "line 22: row 2 of window tile 0x01")
+        assertEquals(
+            listOf(listOf(2, 3, 0, 2, 2, 2, 3, 1), listOf(0, 2, 3, 2, 3, 1, 3, 0)),
+            listOf(frame.line(y = 22), frame.line(y = 100)),
+            "line 22: row 2 of window tile 0x01; line 100, the new WY: window row 80, row 0 of tile 0x03",
+        )
     }
 
     @Test
@@ -229,6 +234,18 @@ class PpuWindowTest {
     fun wyReachedWhileTheWindowIsOff_countsOnceItIsTurnedOn() {
         ppu.write(WY, 10)
         ppu.write(LCDC, LCD_ON)
+        ppu.tick(12 * DOTS_PER_LINE)
+        ppu.write(LCDC, WINDOW_ON)
+
+        val frame = ppu.renderFrame(frames)
+
+        assertEquals(listOf(0, 3, 1, 2, 2, 2, 0, 2), frame.line(y = 12), "line 12: row 0 of window tile 0x01")
+    }
+
+    @Test
+    fun wyReachedWhileTheBackgroundIsOff_countsOnceItIsTurnedOn() {
+        ppu.write(WY, 10)
+        ppu.write(LCDC, WINDOW_ON_BACKGROUND_OFF)
         ppu.tick(12 * DOTS_PER_LINE)
         ppu.write(LCDC, WINDOW_ON)
 
@@ -298,7 +315,7 @@ class PpuWindowTest {
         ppu.write(WY, 10)
         ppu.write(LCDC, WINDOW_ON)
         ppu.tick(13 * DOTS_PER_LINE)
-        ppu.write(LCDC, 0xF0)
+        ppu.write(LCDC, WINDOW_ON_BACKGROUND_OFF)
         ppu.tick(5 * DOTS_PER_LINE)
         ppu.write(LCDC, WINDOW_ON)
 
@@ -374,5 +391,8 @@ class PpuWindowTest {
     private companion object {
         /** LCDC with the LCD, background and window on, tile data at 0x8000 and the window map at 0x9C00. */
         const val WINDOW_ON = 0xF1
+
+        /** The same with LCDC bit 0 clear, which hides both the background and the window. */
+        const val WINDOW_ON_BACKGROUND_OFF = 0xF0
     }
 }
