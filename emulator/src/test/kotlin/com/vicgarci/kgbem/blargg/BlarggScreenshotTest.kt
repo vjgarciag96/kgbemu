@@ -1,8 +1,8 @@
 package com.vicgarci.kgbem.blargg
 
 import com.vicgarci.kgbem.loadTestRom
+import com.vicgarci.kgbem.screenshot.ReferenceScreenshot
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -21,7 +21,6 @@ class BlarggScreenshotTest {
 
         assertTrue(result.passed, "instr_timing did not pass: $result")
         val frame = assertNotNull(result.lastFrame, "no frame delivered after \"Passed\": $result")
-        val comparison = reference.compareWith(frame)
-        assertEquals(0, comparison.differingPixels, comparison.toString())
+        reference.assertMatches(frame)
     }
 }

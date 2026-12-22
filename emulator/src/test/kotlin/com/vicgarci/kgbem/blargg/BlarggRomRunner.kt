@@ -3,7 +3,7 @@ package com.vicgarci.kgbem.blargg
 import com.vicgarci.kgbem.cpu.CPU
 import com.vicgarci.kgbem.cpu.MemoryBus
 import com.vicgarci.kgbem.ppu.Frame
-import com.vicgarci.kgbem.ppu.FrameListener
+import com.vicgarci.kgbem.screenshot.FrameCollector
 
 /**
  * Runs one of Blargg's test ROMs on a post-boot CPU and collects what it prints to the serial
@@ -19,20 +19,11 @@ class BlarggRomRunner(
 
     fun run(rom: ByteArray): RunResult {
         val output = StringBuilder()
-        var lastFrame: Frame? = null
-        var framesDelivered = 0
-        // Without frames to wait for, no listener: the PPU then skips copying each frame.
-        val frameListener = if (framesAfterPassed > 0) {
-            FrameListener { frame ->
-                lastFrame = frame
-                framesDelivered++
-            }
-        } else {
-            null
-        }
+        val frames = FrameCollector()
         val memoryBus = MemoryBus(
             serialListener = { byte -> output.append(byte.toInt().toChar()) },
-            frameListener = frameListener,
+            // Without frames to wait for, no listener: the PPU then skips copying each frame.
+            frameListener = frames.takeIf { framesAfterPassed > 0 },
         )
         memoryBus.loadRom(rom)
         val cpu = CPU.postBoot(memoryBus)
@@ -54,8 +45,8 @@ class BlarggRomRunner(
                 }
             }
             if (output.contains(PASSED)) {
-                val lastFrameNeeded = framesDelivered + framesAfterPassed
-                while (framesDelivered < lastFrameNeeded && steps < stepLimit) {
+                val lastFrameNeeded = frames.count + framesAfterPassed
+                while (frames.count < lastFrameNeeded && steps < stepLimit) {
                     cpu.step()
                     steps++
                 }
@@ -64,7 +55,7 @@ class BlarggRomRunner(
             // The CPU rejects opcodes it cannot decode; report it with the output so far.
             return RunResult(output.toString(), stepLimitHit = false, cpuError = e.message)
         }
-        return RunResult(output.toString(), stepLimitHit = steps >= stepLimit, lastFrame = lastFrame)
+        return RunResult(output.toString(), stepLimitHit = steps >= stepLimit, lastFrame = frames.lastFrame)
     }
 
     /**

@@ -1,4 +1,4 @@
-package com.vicgarci.kgbem.blargg
+package com.vicgarci.kgbem.screenshot
 
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
