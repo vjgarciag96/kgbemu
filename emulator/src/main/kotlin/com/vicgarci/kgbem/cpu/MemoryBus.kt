@@ -94,6 +94,7 @@ class MemoryBus(
         ioRegisters.tick(tCycles)
         ppu.tick(tCycles)
         oamDma.tick(tCycles)
+        cartridge?.tick(tCycles)
     }
 
     private companion object {

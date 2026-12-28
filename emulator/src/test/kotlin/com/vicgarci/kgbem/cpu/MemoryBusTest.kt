@@ -95,11 +95,24 @@ class MemoryBusTest {
 
     @Test
     fun loadRom_withUnsupportedType_throwsNamingTheType() {
-        val rom = TestRom.build().also { it[0x0147] = 0x13 }
+        val rom = TestRom.build().also { it[0x0147] = 0x20 }
 
         val error = assertFailsWith<IllegalArgumentException> { memoryBus.loadRom(rom) }
 
-        assertEquals("Unsupported cartridge type 0x13", error.message)
+        assertEquals("Unsupported cartridge type 0x20", error.message)
+    }
+
+    @Test
+    fun tick_advancesTheCartridgeClock() {
+        memoryBus.loadRom(TestRom.build(type = 0x0F))
+        memoryBus.writeByte(0x0000.toUShort(), 0x0A.toUByte())
+        memoryBus.writeByte(0x4000.toUShort(), 0x08.toUByte())
+
+        memoryBus.tick(4_194_304)
+
+        memoryBus.writeByte(0x6000.toUShort(), 0x00.toUByte())
+        memoryBus.writeByte(0x6000.toUShort(), 0x01.toUByte())
+        assertEquals(0x01.toUByte(), memoryBus.readByte(0xA000.toUShort()))
     }
 
     @Test
