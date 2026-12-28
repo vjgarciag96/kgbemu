@@ -15,6 +15,8 @@ See [#47](https://github.com/vjgarciag96/kgbemu/issues/47) for the project visio
 ./gradlew :app:assembleDebug
 ```
 
+The app opens a ROM with the system file picker. No games are included; `emulator/src/test/resources/dmg-acid2/dmg-acid2.gb` is a free ROM to try.
+
 ### Run the tests
 
 ```shell
