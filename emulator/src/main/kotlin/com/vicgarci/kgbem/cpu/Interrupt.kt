@@ -7,4 +7,5 @@ enum class Interrupt(val bit: Int) {
     VBLANK(0),
     STAT(1),
     TIMER(2),
+    JOYPAD(4),
 }

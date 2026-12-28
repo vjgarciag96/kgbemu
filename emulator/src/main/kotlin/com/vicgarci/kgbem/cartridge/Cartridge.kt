@@ -18,6 +18,9 @@ sealed interface Cartridge {
     /** Writes 0xA000-0xBFFF; ignored when the RAM is absent or disabled. */
     fun writeRam(address: UShort, value: UByte)
 
+    /** Advances the cartridge's own hardware, if it has any, by [tCycles] T-cycles. */
+    fun tick(tCycles: Int) = Unit
+
     companion object {
 
         /**
@@ -31,6 +34,13 @@ sealed interface Cartridge {
             return when (header.mapper) {
                 CartridgeHeader.Mapper.ROM_ONLY -> RomOnly(image)
                 CartridgeHeader.Mapper.MBC1 -> Mbc1(image, header.romBanks, header.ramSize)
+                CartridgeHeader.Mapper.MBC3 -> Mbc3(
+                    rom = image,
+                    romBanks = header.romBanks,
+                    ramSize = header.ramSize,
+                    clock = if (header.hasClock) RealTimeClock() else null,
+                )
+                CartridgeHeader.Mapper.MBC5 -> Mbc5(image, header.romBanks, header.ramSize)
             }
         }
     }

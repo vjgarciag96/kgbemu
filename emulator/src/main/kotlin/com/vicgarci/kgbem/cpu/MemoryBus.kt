@@ -24,9 +24,11 @@ class MemoryBus(
         frameListener = frameListener,
     )
     private val oamDma = OamDma(ppu.oam, readSource = { readByte(it.toUShort()) })
+    private val joypad = Joypad(requestInterrupt = { requestInterrupt(Interrupt.JOYPAD) })
     private val workRam = Ram(WORK_RAM)
     private val ioRegisters = IoRegisters(
         serialListener = serialListener,
+        joypad = joypad,
         timer = Timer(requestInterrupt = { requestInterrupt(Interrupt.TIMER) }),
         ppu = ppu,
         oamDma = oamDma,
@@ -74,6 +76,16 @@ class MemoryBus(
     }
 
     /**
+     * Holds [button] down until [release]. Pressing a held button does nothing.
+     *
+     * Not thread-safe: call this and [release] from the thread that runs the CPU.
+     */
+    fun press(button: JoypadButton) = joypad.press(button)
+
+    /** Lets go of [button]. Releasing a button that isn't held does nothing. */
+    fun release(button: JoypadButton) = joypad.release(button)
+
+    /**
      * The PPU runs before DMA, so a line drawn in the same instruction in which a transfer ends
      * has no sprites, even if the transfer ended a few dots before the draw. Games run DMA in
      * V-Blank, where no line is drawn.
@@ -82,6 +94,7 @@ class MemoryBus(
         ioRegisters.tick(tCycles)
         ppu.tick(tCycles)
         oamDma.tick(tCycles)
+        cartridge?.tick(tCycles)
     }
 
     private companion object {

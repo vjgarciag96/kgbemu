@@ -95,11 +95,24 @@ class MemoryBusTest {
 
     @Test
     fun loadRom_withUnsupportedType_throwsNamingTheType() {
-        val rom = TestRom.build().also { it[0x0147] = 0x13 }
+        val rom = TestRom.build().also { it[0x0147] = 0x20 }
 
         val error = assertFailsWith<IllegalArgumentException> { memoryBus.loadRom(rom) }
 
-        assertEquals("Unsupported cartridge type 0x13", error.message)
+        assertEquals("Unsupported cartridge type 0x20", error.message)
+    }
+
+    @Test
+    fun tick_advancesTheCartridgeClock() {
+        memoryBus.loadRom(TestRom.build(type = 0x0F))
+        memoryBus.writeByte(0x0000.toUShort(), 0x0A.toUByte())
+        memoryBus.writeByte(0x4000.toUShort(), 0x08.toUByte())
+
+        memoryBus.tick(4_194_304)
+
+        memoryBus.writeByte(0x6000.toUShort(), 0x00.toUByte())
+        memoryBus.writeByte(0x6000.toUShort(), 0x01.toUByte())
+        assertEquals(0x01.toUByte(), memoryBus.readByte(0xA000.toUShort()))
     }
 
     @Test
@@ -164,7 +177,7 @@ class MemoryBusTest {
     fun interruptEnable_roundTrips() = assertRoundTrips(0xFFFF)
 
     @Test
-    fun firstIoRegister_roundTrips() = assertRoundTrips(0xFF00)
+    fun serialData_roundTrips() = assertRoundTrips(0xFF01)
 
     @Test
     fun lcdControl_roundTrips() = assertRoundTrips(0xFF40)
@@ -183,7 +196,7 @@ class MemoryBusTest {
         memoryBus.writeByte(0xDFFF.toUShort(), 0x04.toUByte())
         memoryBus.writeByte(0xFE00.toUShort(), 0x05.toUByte())
         memoryBus.writeByte(0xFE9F.toUShort(), 0x06.toUByte())
-        memoryBus.writeByte(0xFF00.toUShort(), 0x07.toUByte())
+        memoryBus.writeByte(0xFF01.toUShort(), 0x07.toUByte())
         memoryBus.writeByte(0xFF7F.toUShort(), 0x08.toUByte())
         memoryBus.writeByte(0xFF80.toUShort(), 0x09.toUByte())
         memoryBus.writeByte(0xFFFE.toUShort(), 0x0A.toUByte())
@@ -196,7 +209,7 @@ class MemoryBusTest {
             memoryBus.readByte(0xDFFF.toUShort()),
             memoryBus.readByte(0xFE00.toUShort()),
             memoryBus.readByte(0xFE9F.toUShort()),
-            memoryBus.readByte(0xFF00.toUShort()),
+            memoryBus.readByte(0xFF01.toUShort()),
             memoryBus.readByte(0xFF7F.toUShort()),
             memoryBus.readByte(0xFF80.toUShort()),
             memoryBus.readByte(0xFFFE.toUShort()),
@@ -722,6 +735,44 @@ class MemoryBusTest {
         assertEquals(0x00.toUByte(), memoryBus.readByte(IF))
     }
 
+    @Test
+    fun p1_afterBoot_readsBothGroupsSelectedAndNothingHeld() {
+        assertEquals(0xCF.toUByte(), memoryBus.readByte(P1))
+    }
+
+    @Test
+    fun p1Write_changesOnlySelectBits() {
+        memoryBus.writeByte(P1, 0x20.toUByte())
+
+        assertEquals(0xEF.toUByte(), memoryBus.readByte(P1))
+    }
+
+    @Test
+    fun press_pullsButtonBitLow() {
+        memoryBus.writeByte(P1, 0x10.toUByte())
+
+        memoryBus.press(JoypadButton.START)
+
+        assertEquals(0xD7.toUByte(), memoryBus.readByte(P1))
+    }
+
+    @Test
+    fun release_letsButtonBitGoHigh() {
+        memoryBus.writeByte(P1, 0x10.toUByte())
+        memoryBus.press(JoypadButton.START)
+
+        memoryBus.release(JoypadButton.START)
+
+        assertEquals(0xDF.toUByte(), memoryBus.readByte(P1))
+    }
+
+    @Test
+    fun press_setsOnlyJoypadInterruptFlag() {
+        memoryBus.press(JoypadButton.START)
+
+        assertEquals(0x10.toUByte(), memoryBus.readByte(IF), "IF with only the joypad bit (4) set")
+    }
+
     private fun writeDmaBytes(start: Int) {
         DMA_BYTES.forEachIndexed { index, value -> memoryBus.writeByte((start + index).toUShort(), value) }
     }
@@ -746,6 +797,7 @@ class MemoryBusTest {
     }
 
     private companion object {
+        val P1 = 0xFF00.toUShort()
         val SB = 0xFF01.toUShort()
         val SC = 0xFF02.toUShort()
         val DIV = 0xFF04.toUShort()
