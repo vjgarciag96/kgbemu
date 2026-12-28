@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Kgbem</string>
+    <string name="open_rom">Open ROM</string>
+    <string name="error_reading_rom">Couldn\'t read the file: %1$s</string>
+    <string name="error_unsupported_rom">Can\'t run this ROM: %1$s</string>
+    <string name="error_game_stopped">The game stopped: %1$s</string>
+    <string name="error_no_file_picker">This device has no file picker</string>
 </resources>
